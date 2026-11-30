@@ -3,7 +3,7 @@ import { DIALOG_GUIDES } from "@/features/dialogGuides";
 import { DialogGuide } from "@/components/shared/DialogGuide";
 import { Link, useSearchParams } from "react-router";
 import { useShallow } from "zustand/react/shallow";
-import { AlarmClock, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardCheck, Loader2, Play, RotateCcw, ShieldAlert, ShieldCheck, ShieldOff, UserRound, Wrench, XCircle } from "lucide-react";
+import { AlarmClock, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardCheck, ExternalLink, Loader2, Play, RotateCcw, ShieldAlert, ShieldCheck, ShieldOff, UserRound, Wrench, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { AddButton, EditButton } from "@/components/shared/actions";
@@ -75,6 +75,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
+  const recheckEvidence = useDataStore((s) => s.evidence.find((e) => e.id === task.autoRetestEvidenceId));
 
   const run = async () => {
     if (!action || !dialogOpen) return;
@@ -100,6 +101,12 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
 
   const retestBy = lookups.users[task.retestAssigneeId ?? ""]?.name ?? "a security tester";
   const ownerName = lookups.users[task.ownerId]?.name ?? "the owner";
+  const affectedPage = (() => {
+    try {
+      const url = new URL(finding?.affectedAsset ?? "");
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    } catch { return null; }
+  })();
   const sev = SEVERITY_META[task.priority];
   // The fix's journey, numbered like the finding tracker; the third step depends on the retest.
   const steps = ["To do", "Fixing", task.retestRequired ? "Retest" : "Approval", task.status === "accepted_risk" ? "Risk accepted" : "Done"];
@@ -112,11 +119,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
       case "in_progress":
         return canWork ? `Make the change, then ${task.retestRequired ? "ask for a retest" : "send it for approval"}.` : `${ownerName} is working on it.`;
       case "awaiting_retest":
-        return canRetest
-          ? task.autoRetestStatus === "completed"
-            ? "Review the new evidence, check the original issue on the website, then record the retest result."
-            : "Check the original issue on the website and record the retest result."
-          : `Waiting for ${retestBy} to retest.`;
+        return canRetest ? "Choose the result after checking the original issue." : `Waiting for ${retestBy} to retest.`;
       case "pending_approval":
         return canApprove ? "Check the work, then approve or send it back." : "Waiting for an administrator to approve.";
       case "resolved":
@@ -155,6 +158,40 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
           <StepTracker steps={steps} at={stepIndex} allDone={isClosed(task.status)} />
         </div>
 
+        {task.status === "awaiting_retest" && (
+          <section className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <h3 className="text-sm font-semibold">Retest the original issue</h3>
+            <p className="mt-1 text-sm text-foreground/80" aria-live="polite">
+              {task.autoRetestStatus === "completed"
+                ? `Automatic check suggests: ${task.autoRetestSuggestion === "passed" ? "Issue is gone" : task.autoRetestSuggestion === "failed" ? "Still there" : "Review needed"}. ${task.autoRetestNote ?? ""}`
+                : task.autoRetestStatus === "queued" || task.autoRetestStatus === "running"
+                  ? "Automatic check is running on the affected page."
+                  : task.autoRetestNote ?? "Check the affected page yourself."}
+            </p>
+            {recheckEvidence ? (
+              <details className="group mt-3 rounded-lg border border-primary/20 bg-background/50">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
+                  <span>View recheck evidence</span>
+                  <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <pre className="max-h-48 overflow-auto border-t border-primary/20 px-3 py-2 whitespace-pre-wrap break-all text-xs text-foreground/80">{recheckEvidence.content}</pre>
+              </details>
+            ) : task.autoRetestEvidenceId && finding ? (
+              <Link className="mt-2 inline-block text-sm font-medium text-primary underline" to={`/findings/${finding.id}#${task.autoRetestEvidenceId}`}>View recheck evidence</Link>
+            ) : null}
+            {canRetest && affectedPage && (
+              <a className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline" href={affectedPage} target="_blank" rel="noopener noreferrer">
+                Open affected page <ExternalLink className="size-3.5" aria-hidden />
+              </a>
+            )}
+            <p className="mt-3 text-sm text-foreground/80">
+              {canRetest
+                ? "Check the original issue on the website, then choose a result below. A full scan is not needed for this retest."
+                : `${retestBy} reviews the evidence and records the result.`}
+            </p>
+          </section>
+        )}
+
         <section>
           <h3 className="mb-1.5 text-sm font-semibold">What's wrong</h3>
           <p className="text-sm leading-relaxed text-foreground/85">{task.description.replace(/\s*Reported by .*$/s, "")}</p>
@@ -182,21 +219,6 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
           {task.approvedBy && <Tile icon={ShieldCheck} label="Approved">{lookups.users[task.approvedBy]?.name ?? "Unknown"} · {formatDate(task.approvedAt)}</Tile>}
         </div>
 
-        {task.status === "awaiting_retest" && task.autoRetestStatus && task.autoRetestStatus !== "not_started" && (
-          <section className="rounded-xl border border-primary/30 bg-primary/5 p-4" aria-live="polite">
-            <h3 className="text-sm font-semibold">Automatic recheck</h3>
-            <p className="mt-1 text-sm text-foreground/80">
-              {task.autoRetestStatus === "queued" || task.autoRetestStatus === "running"
-                ? "Checking the original issue on the same approved page…"
-                : task.autoRetestStatus === "completed"
-                  ? `Suggested: ${task.autoRetestSuggestion === "passed" ? "Issue is gone" : "Still there"}. ${task.autoRetestNote ?? ""}`
-                  : task.autoRetestNote ?? "This check needs a person to retest it."}
-            </p>
-            {task.autoRetestEvidenceId && finding && <Link className="mt-2 inline-block text-sm font-medium text-primary underline" to={`/findings/${finding.id}#${task.autoRetestEvidenceId}`}>Review new evidence</Link>}
-            {task.autoRetestStatus === "completed" && <p className="mt-2 text-xs text-muted-foreground">This rechecks the original finding only, not the entire website. A tester makes the final decision below.</p>}
-          </section>
-        )}
-
         <details className="group rounded-xl border border-border" data-guide="rem-timeline">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             <span>History <span className="ml-1 font-normal text-muted-foreground">{task.history.length}</span></span>
@@ -222,12 +244,18 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
             <ArrowRight className="size-3" strokeWidth={2.5} />
           </span>
           <p className="text-sm leading-snug">
-            <span className="font-semibold">Next step</span>
+            <span className="font-semibold">{task.status === "awaiting_retest" && canRetest ? "Record retest" : "Next step"}</span>
             <span className="text-muted-foreground"> · {nextText}</span>
           </p>
         </div>
         {hasActions && (
           <div className="flex flex-wrap items-center gap-2">
+            {task.status === "awaiting_retest" && canRetest && (
+              <div className="grid w-full grid-cols-2 gap-2">
+                <Button variant="destructive-outline" className="min-w-0" onClick={() => open({ kind: "retest", result: "failed" })}><XCircle /> Still there</Button>
+                <Button variant="success" className="min-w-0" onClick={() => open({ kind: "retest", result: "passed" })}><CircleCheck /> Issue is gone</Button>
+              </div>
+            )}
             <div className="flex items-center gap-1">
               {canManage && !isClosed(task.status) && <EditButton onClick={() => setEditOpen(true)} />}
               {canApprove && !isClosed(task.status) && <Button variant="ghost" className="text-muted-foreground" onClick={() => open({ kind: "status", to: "accepted_risk", title: "Accept risk", description: "Record that the website owner accepts this risk without a fix. A reason is required.", requireNote: true })}><ShieldOff /> Accept risk</Button>}
@@ -237,12 +265,6 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
               {canWork && task.status === "in_progress" && (task.retestRequired
                 ? <Button onClick={() => open({ kind: "status", to: "awaiting_retest", title: "Ready for retest", description: "Say what you changed and where it is deployed. The tester who confirmed the finding is asked to retest it.", requireNote: true })}><ClipboardCheck /> Ready for retest</Button>
                 : <Button onClick={() => open({ kind: "status", to: "pending_approval", title: "Send for approval", description: "Say what you changed. An administrator approves closing the fix.", requireNote: true })}><ClipboardCheck /> Send for approval</Button>)}
-              {task.status === "awaiting_retest" && canRetest && (
-                <>
-                  <Button variant="destructive-outline" onClick={() => open({ kind: "retest", result: "failed" })}><XCircle /> Still there{task.autoRetestSuggestion === "failed" ? " (suggested)" : ""}</Button>
-                  <Button variant="success" onClick={() => open({ kind: "retest", result: "passed" })}><CircleCheck /> Issue is gone{task.autoRetestSuggestion === "passed" ? " (suggested)" : ""}</Button>
-                </>
-              )}
               {task.status === "pending_approval" && canApprove && (
                 <>
                   <Button variant="warning-outline" onClick={() => open({ kind: "status", to: "in_progress", title: "Send back", description: "Return the fix to its owner with what still needs doing.", requireNote: true })}><RotateCcw /> Send back</Button>
@@ -258,11 +280,11 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
       <Dialog open={dialogOpen} onOpenChange={(o) => !o && setAction(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{action?.kind === "status" ? action.title : `Retest: ${action?.kind === "retest" ? (action.result === "passed" ? "issue is gone" : "issue still there") : ""}`}</DialogTitle>
-            <DialogDescription>{action?.kind === "status" ? action.description : "Say how you checked it, within the approved scope."}</DialogDescription>
+            <DialogTitle>{action?.kind === "status" ? action.title : `Record retest: ${action?.kind === "retest" ? (action.result === "passed" ? "issue is gone" : "still there") : ""}`}</DialogTitle>
+            <DialogDescription>{action?.kind === "status" ? action.description : "Describe what you checked and observed on the affected page."}</DialogDescription>
           </DialogHeader>
           <SuggestionSelect label="Suggested note" options={noteOptions(action)} value={note} onPick={setNote} />
-          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Write a note or choose a suggestion" aria-label="Notes" />
+          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={action?.kind === "retest" ? "What did you check and see?" : "Write a note or choose a suggestion"} aria-label="Notes" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setAction(null)} disabled={busy}>Cancel</Button>
             <Button
@@ -270,7 +292,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
               onClick={run}
               disabled={busy}
             >
-              {busy && <Loader2 className="animate-spin" />} {action?.kind === "status" ? action.title : action?.kind === "retest" ? "Save result" : "Save"}
+              {busy && <Loader2 className="animate-spin" />} {action?.kind === "status" ? action.title : action?.kind === "retest" ? "Record result" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -397,7 +419,7 @@ export default function RemediationPage() {
           {selected && (
             <>
               <SheetHeader>
-                <SheetTitle>{selected.title}</SheetTitle>
+                <SheetTitle className="break-words leading-snug">{selected.title}</SheetTitle>
                 <SheetDescription className="font-mono">{selected.code}</SheetDescription>
               </SheetHeader>
               <TaskDetail task={selected} finding={findingById[selected.findingId]} />
