@@ -107,6 +107,7 @@ export default function TargetDetailPage() {
       />
 
       <DetailLayout
+        mainFirstOnMobile={assessable}
         aside={
           <>
             <SidePanel tone="primary" title="Permission to test">

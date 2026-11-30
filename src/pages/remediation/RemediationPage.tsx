@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { AddButton, EditButton } from "@/components/shared/actions";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { SuggestionSelect } from "@/components/forms/choices";
 import { Progress } from "@/components/ui/misc";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -47,7 +47,7 @@ const noteOptions = (a: Action | null): string[] => {
     case "resolved": return ["Fix checked and retest passed.", "Fix confirmed by code review and retest."];
     case "in_progress": return a.title === "Send back" ? ["Retest still fails; please fix again.", "Fix incomplete; see retest notes."] : ["Started work on the fix."];
     case "accepted_risk": return ["Owner accepts the risk; low impact.", "Compensating control in place.", "Fix planned in a later release."];
-    case "awaiting_retest": return ["Fix deployed to the test environment; ready for retest.", "Code changed and merged; please retest."];
+    case "awaiting_retest": return [];
     case "pending_approval": return ["Fix deployed and checked by the website owner.", "Configuration changed; please approve."];
     case "open": return ["Issue came back after the fix."];
     default: return [];
@@ -73,20 +73,27 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
     setDialogOpen(!!a);
   };
   const [note, setNote] = React.useState("");
+  const [changeSummary, setChangeSummary] = React.useState("");
+  const [deploymentLocation, setDeploymentLocation] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const recheckEvidence = useDataStore((s) => s.evidence.find((e) => e.id === task.autoRetestEvidenceId));
 
   const run = async () => {
     if (!action || !dialogOpen) return;
-    if ((action.kind === "retest" || action.requireNote) && note.trim().length < 5) return toast.error("Add a note (min. 5 characters).");
+    const isRetestHandoff = action.kind === "status" && action.to === "awaiting_retest";
+    if (isRetestHandoff && (changeSummary.trim().length < 5 || deploymentLocation.trim().length < 5)) return toast.error("Describe the change and where the tester can check it.");
+    if (!isRetestHandoff && (action.kind === "retest" || action.requireNote) && note.trim().length < 5) return toast.error("Add a note (min. 5 characters).");
+    const submittedNote = isRetestHandoff ? `Changed: ${changeSummary.trim()}\nCheck at: ${deploymentLocation.trim()}` : note.trim();
     setBusy(true);
     try {
-      if (action.kind === "status") await remediationService.setStatus(task.id, action.to, note.trim());
-      else await remediationService.recordRetest(task.id, action.result, note.trim());
+      if (action.kind === "status") await remediationService.setStatus(task.id, action.to, submittedNote);
+      else await remediationService.recordRetest(task.id, action.result, submittedNote);
       toast.success(action.kind === "status" ? `${task.code} → ${REMEDIATION_STATUS[action.to].label}` : `Retest ${action.result} recorded`);
       setAction(null);
       setNote("");
+      setChangeSummary("");
+      setDeploymentLocation("");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -96,6 +103,8 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
 
   const open = (a: Action) => {
     setNote("");
+    setChangeSummary("");
+    setDeploymentLocation("");
     setAction(a);
   };
 
@@ -283,8 +292,19 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
             <DialogTitle>{action?.kind === "status" ? action.title : `Record retest: ${action?.kind === "retest" ? (action.result === "passed" ? "issue is gone" : "still there") : ""}`}</DialogTitle>
             <DialogDescription>{action?.kind === "status" ? action.description : "Describe what you checked and observed on the affected page."}</DialogDescription>
           </DialogHeader>
-          <SuggestionSelect label="Suggested note" options={noteOptions(action)} value={note} onPick={setNote} />
-          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={action?.kind === "retest" ? "What did you check and see?" : "Write a note or choose a suggestion"} aria-label="Notes" />
+          {action?.kind === "status" && action.to === "awaiting_retest" ? (
+            <div className="space-y-3">
+              <label className="block space-y-1 text-sm font-medium">What changed?
+                <Textarea rows={2} value={changeSummary} onChange={(e) => setChangeSummary(e.target.value)} placeholder="For example, added the CSP header to the application response" />
+              </label>
+              <label className="block space-y-1 text-sm font-medium">Where can the tester check it?
+                <Input value={deploymentLocation} onChange={(e) => setDeploymentLocation(e.target.value)} placeholder="Environment and URL or deployment name" />
+              </label>
+            </div>
+          ) : <>
+            <SuggestionSelect label="Suggested note" options={noteOptions(action)} value={note} onPick={setNote} />
+            <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={action?.kind === "retest" ? "What did you check and see?" : "Write a note or choose a suggestion"} aria-label="Notes" />
+          </>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setAction(null)} disabled={busy}>Cancel</Button>
             <Button

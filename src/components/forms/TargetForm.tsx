@@ -242,6 +242,28 @@ export function TargetForm({
             )}
           </FormSection>
 
+          <FormSection title="Project">
+            <Field id="projectId" label="Where this website belongs" hint={autoProject ? "Choose an existing project or let AIVERA create one for this website." : "Scans and findings are grouped by project."}>
+              <Controller
+                control={control}
+                name="projectId"
+                render={({ field }) => fixedProject ? (
+                  <p id="projectId" className="flex h-9 items-center truncate rounded-md border border-border bg-muted/40 px-3 text-sm">{fixedProject.code} · {fixedProject.name}</p>
+                ) : (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="projectId"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_PROJECT}>{autoProject ? "Create a project for this website" : "No project yet"}</SelectItem>
+                      {projects.filter((p) => p.status !== "archived").map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.code} · {p.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+          </FormSection>
+
           <details ref={detailsRef} className="group mt-6 rounded-xl border border-border">
             <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
               <span>Details <span className="font-normal text-muted-foreground">(filled in automatically)</span></span>
@@ -296,36 +318,9 @@ export function TargetForm({
               </div>
             </details>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="owner" label="Website owner" required error={errors.owner?.message}>
-                <Input id="owner" placeholder="e.g. UMERCH3.0 developer" {...register("owner")} {...aria("owner")} />
-              </Field>
-              <Field
-                id="projectId"
-                label="Project"
-              >
-                <Controller
-                  control={control}
-                  name="projectId"
-                  render={({ field }) => fixedProject ? (
-                    // Added from inside a project, so the project is already decided.
-                    <p id="projectId" className="flex h-9 items-center truncate rounded-md border border-border bg-muted/40 px-3 text-sm">{fixedProject.code} · {fixedProject.name}</p>
-                  ) : (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="projectId"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_PROJECT}>{autoProject ? "New project for this website (automatic)" : "No project yet"}</SelectItem>
-                        {projects.filter((p) => p.status !== "archived").map((p) => (
-                          <SelectItem key={p.id} value={p.id}>
-                            {p.code} · {p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-              </Field>
-            </div>
+            <Field id="owner" label="Website owner" required error={errors.owner?.message}>
+              <Input id="owner" placeholder="e.g. UMERCH3.0 developer" {...register("owner")} {...aria("owner")} />
+            </Field>
             <details className="group rounded-lg border border-border">
               <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium hover:bg-accent/40">
                 More options (optional)
@@ -341,7 +336,7 @@ export function TargetForm({
                       </Select>
                     )} />
                   </Field>
-                  <Field id="authorizationStatus" label="Permission status" hint="Use Pending if the owner hasn't signed yet, testing stays blocked.">
+                  <Field id="authorizationStatus" label="Approval status" hint="Pending means written permission is recorded and an administrator still needs to approve testing.">
                     <Controller control={control} name="authorizationStatus" render={({ field }) => (
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger id="authorizationStatus"><SelectValue /></SelectTrigger>

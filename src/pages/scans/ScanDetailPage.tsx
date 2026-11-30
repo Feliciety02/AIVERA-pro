@@ -21,6 +21,8 @@ import { formatDateTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { IS_API, scanService } from "@/services";
 import { urlScopeVerdict } from "@/features/imports/parsers";
+import { awaitsReview } from "@/features/scanLifecycle";
+import { reviewQueueUrl } from "@/features/scanQueue";
 
 export default function ScanDetailPage() {
   const { scanId } = useParams();
@@ -40,6 +42,8 @@ export default function ScanDetailPage() {
   const target = lookups.targets[scan.targetId];
   const scanResults = results.filter((r) => r.scanId === scan.id);
   const scanFindings = findings.filter((f) => f.scanId === scan.id);
+  const pendingFindings = scanFindings.filter(awaitsReview);
+  const targetPending = findings.filter((f) => f.targetId === scan.targetId && awaitsReview(f)).length;
   const running = scan.status === "running" || scan.status === "queued";
   const skippedCount = scanResults.reduce((sum, result) => sum + Number(/(\d+) item\(s\) skipped by scope/.exec(result.summary)?.[1] ?? 0), 0);
   const pageScope = target ? urlScopeVerdict(target.url, target) : null;
@@ -78,8 +82,8 @@ export default function ScanDetailPage() {
               <div className="space-y-2">
                 {scanFindings.length > 0 && (
                   <Button className="w-full" asChild>
-                    <Link to={`/findings?scan=${scan.id}`}>
-                      <ShieldAlert /> Review {scanFindings.length} finding{scanFindings.length === 1 ? "" : "s"}
+                    <Link to={pendingFindings.length ? `/findings?scan=${scan.id}&status=unverified` : `/findings?scan=${scan.id}`}>
+                      <ShieldAlert /> {pendingFindings.length ? `Review ${pendingFindings.length} finding${pendingFindings.length === 1 ? "" : "s"}` : "View findings"}
                     </Link>
                   </Button>
                 )}
@@ -147,7 +151,7 @@ export default function ScanDetailPage() {
                     : `${scanResults.length} of ${scan.config.tools.length} checks returned output. No new issue was saved; this does not prove the whole website is free of vulnerabilities.`}
                   action={!running && target && skippedCount > 0 && <div className="flex flex-wrap justify-center gap-2">
                     <Button asChild variant="outline" size="sm"><Link to={`/targets/${target.id}`}>Review website scope</Link></Button>
-                    <Button asChild size="sm"><Link to={`/scans/new?target=${target.id}`}>Run another scan</Link></Button>
+                    <Button asChild size="sm"><Link to={targetPending ? reviewQueueUrl(target.id) : `/scans/new?target=${target.id}`}>{targetPending ? `Review ${targetPending} finding${targetPending === 1 ? "" : "s"} first` : "Scan website again"}</Link></Button>
                   </div>}
                 />
               )}

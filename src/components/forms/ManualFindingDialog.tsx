@@ -37,6 +37,8 @@ export interface ManualFindingDefaults {
   targetId?: string;
   category?: AssessmentCategoryId;
   title?: string;
+  description?: string;
+  evidenceContent?: string;
   checklistRef?: { assessmentId: string; itemId: string };
 }
 
@@ -70,11 +72,11 @@ export function ManualFindingDialog({ open, onOpenChange, defaults }: { open: bo
         affectedAsset: allTargets.find((t) => t.id === firstTarget)?.url ?? "",
         parameter: "",
         cwe: "",
-        description: "",
+        description: defaults?.description ?? "",
         impact: "",
         remediation: "",
         evidenceTitle: "Manual test notes",
-        evidenceContent: "",
+        evidenceContent: defaults?.evidenceContent ?? "",
       });
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -102,7 +104,7 @@ export function ManualFindingDialog({ open, onOpenChange, defaults }: { open: bo
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Hand className="size-4" /> Add manual finding</DialogTitle>
-          <DialogDescription>Something you found yourself. It starts as unverified until someone confirms it.</DialogDescription>
+          <DialogDescription>{defaults?.checklistRef ? "Record the issue and its evidence. The checklist item will be marked failed when the finding is saved." : "Something you found yourself. It starts as unverified until someone confirms it."}</DialogDescription>
         </DialogHeader>
         <form id="manual-finding" onSubmit={handleSubmit(submit)} className="grid gap-4" noValidate>
           <div className="grid gap-4 sm:grid-cols-2">

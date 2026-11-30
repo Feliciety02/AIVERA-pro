@@ -1,7 +1,7 @@
 import * as React from "react";
 import { DIALOG_GUIDES } from "@/features/dialogGuides";
 import { DialogGuide } from "@/components/shared/DialogGuide";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { FileCode2, FileUp, FlaskConical, Loader2, Network, ScanSearch, ShieldCheck, ShieldOff, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -18,6 +18,7 @@ import { SAMPLE_NMAP_XML, SAMPLE_ZAP_JSON } from "@/data/sampleImports";
 import { SEVERITIES } from "@/lib/constants";
 import { importService, IS_API } from "@/services";
 import { nowISO } from "@/lib/format";
+import { reviewQueueUrl, scanQueueForTarget } from "@/features/scanQueue";
 
 interface Preview {
   parsed: ParseResult;
@@ -27,6 +28,8 @@ interface Preview {
 export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open: boolean; onOpenChange: (o: boolean) => void; defaultTargetId?: string }) {
   const navigate = useNavigate();
   const targets = useDataStore((s) => s.targets);
+  const scans = useDataStore((s) => s.scans);
+  const findings = useDataStore((s) => s.findings);
   const eligible = targets.filter((t) => !!t.projectId && t.authorizationStatus === "authorized" && t.authorizationConfirmed);
   const [targetId, setTargetId] = React.useState(defaultTargetId ?? "");
   const [format, setFormat] = React.useState<ImportFormat>("nmap_xml");
@@ -37,6 +40,8 @@ export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open
   const [busy, setBusy] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const target = eligible.find((t) => t.id === targetId);
+  const queue = target ? scanQueueForTarget(target.id, scans, findings) : { active: 0, pending: 0 };
+  const activeScan = target ? scans.find((scan) => scan.targetId === target.id && ["queued", "running", "paused"].includes(scan.status)) : undefined;
 
   React.useEffect(() => {
     if (open) {
@@ -87,6 +92,8 @@ export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open
   const runPreview = () => {
     setError(null);
     if (!target) return setError("Select an authorized target.");
+    if (queue.active) return setError("A scan is already running for this website.");
+    if (queue.pending) return setError(`Review ${queue.pending} finding(s) before importing another report.`);
     if (!text.trim()) return setError("Choose a file, paste report content, or load the synthetic sample.");
     try {
       const parsed = importService.parse(format, text);
@@ -99,7 +106,7 @@ export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open
   };
 
   const doImport = async () => {
-    if (!preview || !target) return;
+    if (!preview || !target || queue.active || queue.pending) return;
     setBusy(true);
     try {
       const r = await importService.importFor(target.id, preview.parsed, text, fileName);
@@ -131,16 +138,23 @@ export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open
               <SelectContent>{eligible.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <div className="space-y-1.5" data-guide="imp-format">
+          {!queue.active && !queue.pending && <div className="space-y-1.5" data-guide="imp-format">
             <p className="text-xs font-medium">Report format</p>
             <div className="grid grid-cols-2 gap-2">
               <ChoiceCard checked={format === "nmap_xml"} onToggle={() => { setFormat("nmap_xml"); reset(); }} title="Nmap XML" icon={<Network className="mt-0.5 size-4 text-cyan" />} />
               <ChoiceCard checked={format === "zap_json"} onToggle={() => { setFormat("zap_json"); reset(); }} title="ZAP JSON" icon={<ScanSearch className="mt-0.5 size-4 text-cyan" />} />
             </div>
-          </div>
+          </div>}
         </div>
 
-        <div className="space-y-2" data-guide="imp-file">
+        {target && (queue.active > 0 || queue.pending > 0) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/8 p-3 text-sm">
+            <span>{queue.active ? "A scan is already running for this website." : `Review ${queue.pending} pending finding${queue.pending === 1 ? "" : "s"} before importing another report.`}</span>
+            <Button asChild size="sm"><Link to={activeScan ? `/scans/${activeScan.id}` : reviewQueueUrl(target.id)} onClick={() => onOpenChange(false)}>{activeScan ? "View current scan" : "Review findings"}</Link></Button>
+          </div>
+        )}
+
+        {!queue.active && !queue.pending && <><div className="space-y-2" data-guide="imp-file">
           <div className="flex flex-wrap items-center gap-2">
             <input ref={fileRef} type="file" accept={format === "nmap_xml" ? ".xml,text/xml,application/xml" : ".json,application/json"} className="hidden" onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])} />
             <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}><Upload /> Choose file…</Button>
@@ -184,14 +198,14 @@ export function ToolImportDialog({ open, onOpenChange, defaultTargetId }: { open
             )}
             {preview.parsed.warnings.map((w) => <p key={w} className="text-[11px] text-sev-medium">{w}</p>)}
           </div>
-        )}
+        )}</>}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          {!preview ? (
-            <Button data-guide="imp-submit" onClick={runPreview} disabled={!target || !text.trim()}>Parse & preview</Button>
+          {queue.active || queue.pending ? null : !preview ? (
+            <Button data-guide="imp-submit" onClick={runPreview} disabled={!target || !text.trim() || !!queue.active || !!queue.pending}>Parse & preview</Button>
           ) : (
-            <Button onClick={doImport} disabled={busy || (b!.hosts.length + b!.findings.length === 0)}>
+            <Button onClick={doImport} disabled={busy || !!queue.active || !!queue.pending || (b!.hosts.length + b!.findings.length === 0)}>
               {busy && <Loader2 className="animate-spin" />} Import {b!.findings.length} finding(s)
             </Button>
           )}

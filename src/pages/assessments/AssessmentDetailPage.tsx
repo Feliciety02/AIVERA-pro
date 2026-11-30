@@ -48,7 +48,17 @@ function ChecklistRow({ item, assessmentId, readOnly, onRecord }: { item: Checkl
             {item.updatedAt && <span className="text-[10.5px] text-muted-foreground">updated {formatRelative(item.updatedAt)}</span>}
           </div>
         </div>
-        <Select value={item.result} disabled={readOnly} onValueChange={(v) => { assessmentService.updateItem(assessmentId, item.id, { result: v as ChecklistResult }); toast.success("Checklist result saved"); }}>
+        <Select value={item.result} disabled={readOnly} onValueChange={async (v) => {
+          try {
+            if (v === "fail") {
+              if (dirty) await assessmentService.updateItem(assessmentId, item.id, { observation: obs, evidenceNote: ev });
+              onRecord({ ...item, observation: obs, evidenceNote: ev });
+            } else {
+              await assessmentService.updateItem(assessmentId, item.id, { result: v as ChecklistResult, observation: obs, evidenceNote: ev });
+              toast.success("Checklist result saved");
+            }
+          } catch (error) { toast.error((error as Error).message); }
+        }}>
           <SelectTrigger className={cn("h-8 w-full text-xs md:w-52", RESULTS[item.result].tone)} aria-label={`Result for ${item.title}`}>
             <SelectValue />
           </SelectTrigger>
@@ -66,8 +76,8 @@ function ChecklistRow({ item, assessmentId, readOnly, onRecord }: { item: Checkl
       {!readOnly && (
         <div className="mt-2 flex flex-wrap justify-end gap-2">
           {(item.result === "fail" || item.kind === "manual") && (
-            <Button size="sm" variant={item.result === "fail" ? "subtle" : "ghost"} onClick={() => onRecord(item)}>
-              <ShieldAlert /> Record finding
+            <Button size="sm" variant={item.result === "fail" ? "subtle" : "ghost"} onClick={() => onRecord({ ...item, observation: obs, evidenceNote: ev })}>
+              <ShieldAlert /> {item.result === "fail" ? "Add finding" : "Record finding"}
             </Button>
           )}
           {dirty && (
@@ -170,11 +180,11 @@ export default function AssessmentDetailPage() {
             <SectionCard title={`Related findings (${related.length})`}>
               {related.length ? <div className="-mx-2">{related.map((f) => <FindingRow key={f.id} finding={f} target={lookups.targets[f.targetId]?.name} />)}</div> : <p className="text-xs text-muted-foreground">No findings in this category yet.</p>}
             </SectionCard>
-            <Callout>A failed checklist item does not create a finding automatically. Use <strong>Record finding</strong> on the item to document it with evidence; it then waits for a tester as "Not checked yet".</Callout>
+            <Callout>Choose <strong>Fail</strong> to document the issue and its evidence in one guided flow. The finding waits for a tester to confirm it.</Callout>
           </div>
         </div>
       )}
-      {assessment && <ManualFindingDialog open={!!recordFor} onOpenChange={(o) => !o && setRecordFor(null)} defaults={{ projectId: project.id, category: meta.id, title: recordFor?.title, checklistRef: recordFor ? { assessmentId: assessment.id, itemId: recordFor.id } : undefined }} />}
+      {assessment && <ManualFindingDialog open={!!recordFor} onOpenChange={(o) => !o && setRecordFor(null)} defaults={{ projectId: project.id, category: meta.id, title: recordFor?.title, description: recordFor?.observation, evidenceContent: recordFor?.evidenceNote, checklistRef: recordFor ? { assessmentId: assessment.id, itemId: recordFor.id } : undefined }} />}
     </ContentContainer>
   );
 }

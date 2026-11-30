@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { ArrowRight, Check, FileText, Globe, ScanLine, ShieldAlert, Wrench, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import * as React from "react";
 import { useDataStore } from "@/stores/dataStore";
 import { cn } from "@/lib/utils";
 import { QuickScanCard } from "@/components/security/QuickScanCard";
@@ -27,14 +29,17 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
     useShallow((s) => ({ targets: s.targets, scans: s.scans, findings: s.findings, remediation: s.remediation, reports: s.reports })),
   );
 
-  const ready = targets.find((t) => t.authorizationStatus === "authorized" && t.authorizationConfirmed && t.projectId);
-  const anyTarget = targets[0];
-  const realScans = scans.filter((s) => s.status === "completed");
-  const realFindings = findings;
+  const [selectedTargetId, setSelectedTargetId] = React.useState(scanTarget?.id ?? "");
+  const anyTarget = targets.find((t) => t.id === selectedTargetId) ?? scanTarget ?? targets[0];
+  const ready = anyTarget?.authorizationStatus === "authorized" && anyTarget.authorizationConfirmed && anyTarget.projectId ? anyTarget : undefined;
+  const realScans = scans.filter((s) => s.targetId === anyTarget?.id && s.status === "completed");
+  const realFindings = findings.filter((f) => f.targetId === anyTarget?.id);
   const toReview = realFindings.filter((f) => f.verificationStatus === "pending" || f.verificationStatus === "needs_review");
   const confirmed = realFindings.filter((f) => f.verificationStatus === "confirmed");
   const withoutFix = confirmed.filter((f) => !remediation.some((t) => t.findingId === f.id));
-  const reviewDone = realFindings.length > 0 && toReview.length === 0;
+  const reviewDone = realScans.length > 0 && toReview.length === 0;
+  const projectReports = reports.filter((r) => r.projectId === anyTarget?.projectId && !!anyTarget && r.targetIds.includes(anyTarget.id));
+  const latestReport = [...projectReports].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
 
   const steps: Step[] = [
     {
@@ -66,7 +71,7 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
       body: toReview.length
         ? "Look at what the scan found and decide for each one: is it a real problem, or not? Only a person's decision counts."
         : "The scans haven't produced any findings yet. Run another scan, or record something you found by hand.",
-      action: toReview.length ? { label: "Start reviewing", to: "/findings?status=unverified" } : { label: "Open findings", to: "/findings" },
+      action: toReview.length ? { label: "Start reviewing", to: `/findings?target=${anyTarget?.id}&status=unverified` } : { label: "Open findings", to: anyTarget ? `/findings?target=${anyTarget.id}` : "/findings" },
     },
     {
       key: "fix",
@@ -75,16 +80,16 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
       done: reviewDone && withoutFix.length === 0,
       title: `Plan fixes for ${withoutFix.length} confirmed problem${withoutFix.length === 1 ? "" : "s"}`,
       body: "Open each confirmed finding and create a fix task: who fixes it, by when, and how it will be retested.",
-      action: { label: "See confirmed findings", to: "/findings?status=confirmed" },
+      action: { label: "See confirmed findings", to: anyTarget ? `/findings?target=${anyTarget.id}&status=confirmed` : "/findings?status=confirmed" },
     },
     {
       key: "report",
       label: "Report",
       icon: FileText,
-      done: reports.length > 0,
+      done: projectReports.length > 0,
       title: "Create the report",
       body: "Turn the confirmed findings, evidence and fixes into a PDF you can hand in or share with the owner.",
-      action: { label: "Create the report", to: "/reports?new=1" },
+      action: { label: "Create the report", to: anyTarget?.projectId ? `/reports?new=1&project=${anyTarget.projectId}` : "/reports?new=1" },
     },
   ];
 
@@ -93,6 +98,13 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
 
   return (
     <section data-tour="next-step" aria-label="What to do next" className="rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.07] to-transparent p-5">
+      {targets.length > 1 && <div className="mb-4 flex flex-wrap items-center gap-2">
+        <label htmlFor="next-step-target" className="text-xs font-medium text-muted-foreground">Website</label>
+        <Select value={anyTarget?.id ?? ""} onValueChange={setSelectedTargetId}>
+          <SelectTrigger id="next-step-target" className="w-full sm:w-72"><SelectValue placeholder="Choose a website" /></SelectTrigger>
+          <SelectContent>{targets.map((target) => <SelectItem key={target.id} value={target.id}>{target.name}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>}
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs" aria-label="Assessment progress">
         {steps.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2">
@@ -114,10 +126,10 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
         ))}
       </ol>
 
-      {step?.key === "scan" && scanTarget ? (
+      {step?.key === "scan" && ready ? (
         // The scan step is the one-click scan itself, so it isn't shown twice.
         <div className="mt-4">
-          <QuickScanCard target={scanTarget} showTargetName embedded eyebrow={`Next step · ${current + 1} of ${steps.length}`} />
+          <QuickScanCard target={ready} showTargetName embedded eyebrow={`Next step · ${current + 1} of ${steps.length}`} />
         </div>
       ) : (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
@@ -126,16 +138,16 @@ export function NextStepCard({ scanTarget }: { scanTarget?: Target }) {
             {step ? <step.icon className="size-5" aria-hidden /> : <Check className="size-5" aria-hidden />}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-medium text-primary">{step ? `Next step · ${current + 1} of ${steps.length}` : "All steps done"}</p>
-            <h2 className="mt-0.5 text-lg font-semibold tracking-tight">{step ? step.title : "Your assessment is complete"}</h2>
+            <p className="text-xs font-medium text-primary">{step ? `Next step · ${current + 1} of ${steps.length}` : "Report created"}</p>
+            <h2 className="mt-0.5 text-lg font-semibold tracking-tight">{step ? step.title : latestReport?.status === "final" ? "Report approved" : latestReport?.status === "in_review" ? "Report awaiting approval" : "Report draft created"}</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              {step ? step.body : "Every finding has a decision, every confirmed problem has a fix plan, and a report exists. Retest fixes as they're deployed."}
+              {step ? step.body : "Track open fixes and retests in My work. A report can be drafted while fixes continue."}
             </p>
           </div>
         </div>
         <Button asChild className="rounded-full">
-          <Link to={step ? step.action.to : "/reports"}>
-            {step ? step.action.label : "View reports"} <ArrowRight />
+          <Link to={step ? step.action.to : latestReport ? `/reports/${latestReport.id}` : "/reports"}>
+            {step ? step.action.label : "Open report"} <ArrowRight />
           </Link>
         </Button>
         </div>

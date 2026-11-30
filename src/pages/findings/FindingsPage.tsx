@@ -179,7 +179,19 @@ export default function FindingsPage() {
       </div>
       <Card className={get("status") === "confirmed" ? "border-success/35" : undefined}>
         <div className="space-y-2 border-b border-border p-3">
-          <FilterBar active={active} onReset={() => { setQ(""); setParams({}, { replace: true }); }}>
+          <div className="space-y-2 sm:hidden">
+            <SearchInput value={q} onChange={setQ} placeholder="Search findings" />
+            <details className="rounded-lg border border-border px-3 py-2 text-sm">
+              <summary className="cursor-pointer font-medium">Filters{active ? " · active" : ""}</summary>
+              <div className="mt-3 space-y-2">
+                <FilterSelect label="Statuses" value={get("status")} onChange={set("status")} options={[{ value: "unverified", label: "Waiting for a decision" }, ...(Object.keys(VERIFICATION_STATUS) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_STATUS[k].label }))]} />
+                <FilterSelect label="Severities" value={get("severity")} onChange={set("severity")} options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_META[s].label }))} />
+                <FilterSelect label="Testers" value={get("assessor")} onChange={set("assessor")} options={assessors.map((u) => ({ value: u.id, label: u.name }))} />
+                {active && <Button size="sm" variant="ghost" onClick={() => { setQ(""); setParams({}, { replace: true }); }}>Reset filters</Button>}
+              </div>
+            </details>
+          </div>
+          <FilterBar className="hidden sm:flex" active={active} onReset={() => { setQ(""); setParams({}, { replace: true }); }}>
             <SearchInput value={q} onChange={setQ} placeholder="Search findings" />
             <FilterSelect label="Statuses" value={get("status")} onChange={set("status")} options={[{ value: "unverified", label: "Waiting for a decision" }, ...(Object.keys(VERIFICATION_STATUS) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_STATUS[k].label }))]} />
             <FilterSelect label="Severities" value={get("severity")} onChange={set("severity")} options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_META[s].label }))} />
@@ -196,7 +208,17 @@ export default function FindingsPage() {
             </div>
           )}
         </div>
-        <DataTable
+        <div className="divide-y divide-border sm:hidden">
+          {loading ? <p className="p-4 text-sm text-muted-foreground">Loading findings…</p> : rows.length ? [...rows].sort((a, b) => b.discoveredAt.localeCompare(a.discoveredAt)).map((finding) => (
+            <div key={finding.id} className={cn("space-y-2 p-4", finding.verificationStatus === "confirmed" && "bg-success/6")}>
+              <p className="text-sm font-medium leading-snug">{finding.title}</p>
+              <p className="text-xs text-muted-foreground"><span className="font-mono">{finding.code}</span> · {lookups.targets[finding.targetId]?.name ?? "Unknown website"}</p>
+              <div className="flex flex-wrap items-center gap-1.5"><SeverityBadge severity={finding.severity} /><StatusBadge status={finding.verificationStatus} map={VERIFICATION_STATUS} /></div>
+              <Button asChild size="sm" variant="outline" className="w-full"><Link to={`/findings/${finding.id}`}>{finding.verificationStatus === "pending" || finding.verificationStatus === "needs_review" ? "Review finding" : "Open finding"}</Link></Button>
+            </div>
+          )) : <EmptyState icon={ShieldAlert} title="No findings match" description="Clear the filters, or scan a website to find some." compact />}
+        </div>
+        <div className="hidden sm:block"><DataTable
           data={rows}
           columns={columns}
           getRowId={(f) => f.id}
@@ -229,7 +251,7 @@ export default function FindingsPage() {
             </>
           )}
           empty={<EmptyState icon={ShieldAlert} title="No findings match" description="Clear the filters, or scan a website to find some." action={<Button size="sm" variant="outline" asChild><Link to="/scans/new">New scan</Link></Button>} />}
-        />
+        /></div>
       </Card>
 
         </>

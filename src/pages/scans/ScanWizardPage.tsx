@@ -15,7 +15,7 @@ export default function ScanWizardPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const user = useCurrentUser();
-  const { projects, targets, defaults } = useDataStore(useShallow((s) => ({ projects: s.projects, targets: s.targets, defaults: s.settings.assessmentDefaults })));
+  const { projects, targets, scans, findings, defaults } = useDataStore(useShallow((s) => ({ projects: s.projects, targets: s.targets, scans: s.scans, findings: s.findings, defaults: s.settings.assessmentDefaults })));
   const initialTarget = params.get("target") ?? undefined;
   const initialProject = params.get("project") ?? (initialTarget ? targets.find((t) => t.id === initialTarget)?.projectId : undefined);
   const [liveAvailable, setLiveAvailable] = React.useState(false);
@@ -39,6 +39,8 @@ export default function ScanWizardPage() {
         <ScanWizard
           projects={projects}
           targets={targets}
+          scans={scans}
+          findings={findings}
           defaults={defaults}
           initialProjectId={initialProject}
           initialTargetId={initialTarget}

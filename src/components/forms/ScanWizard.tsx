@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ChevronDown, FlaskConical, Globe, Loader2, Network, Play, Radar, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,8 @@ import { ACTIVE_SCAN_ACTIVITY, AUTH_SCAN_ACTIVITY, TOOL_ACTIVITY, hasActivity, i
 import { IS_API, automationService, targetService, type ScanCredentialStatus } from "@/services";
 import { cn } from "@/lib/utils";
 import { urlScopeVerdict } from "@/features/imports/parsers";
-import type { ApplicationSettings, AssessmentCategoryId, OutputFormat, Project, ScanConfig, ScanProfile, ScanTool, Target } from "@/types";
+import { reviewQueueUrl, scanQueueForTarget } from "@/features/scanQueue";
+import type { ApplicationSettings, AssessmentCategoryId, OutputFormat, Project, Scan, ScanConfig, ScanProfile, ScanTool, Target, VulnerabilityFinding } from "@/types";
 
 const TOOL_ICONS: Record<ScanTool, typeof Network> = { nmap: Network, owasp_zap: ScanSearch, dns_utils: Globe, http_inspector: Radar };
 const TOOL_NAME: Record<ScanTool, string> = { nmap: "Open ports", owasp_zap: "Website checks", http_inspector: "Headers and certificates", dns_utils: "Domain records" };
@@ -34,6 +36,8 @@ export interface ScanWizardResult {
 export function ScanWizard({
   projects,
   targets,
+  scans,
+  findings,
   defaults,
   initialProjectId,
   initialTargetId,
@@ -46,6 +50,8 @@ export function ScanWizard({
 }: {
   projects: Project[];
   targets: Target[];
+  scans: Scan[];
+  findings: VulnerabilityFinding[];
   defaults: ApplicationSettings["assessmentDefaults"];
   initialProjectId?: string;
   initialTargetId?: string;
@@ -78,6 +84,8 @@ export function ScanWizard({
   const [busy, setBusy] = React.useState(false);
 
   const target = targets.find((t) => t.id === targetId);
+  const queue = target ? scanQueueForTarget(target.id, scans, findings) : { active: 0, pending: 0 };
+  const activeScan = target ? scans.find((scan) => scan.targetId === target.id && ["queued", "running", "paused"].includes(scan.status)) : undefined;
   const project = projects.find((p) => p.id === target?.projectId);
   const authorized = !!target && isReady(target);
   const localCopy = !!target && isLoopbackUrl(target.url);
@@ -145,7 +153,7 @@ export function ScanWizard({
         liveBlockers.push({ text: why ?? `The website's scope doesn't allow "${TOOL_ACTIVITY[t]}", which ${TOOL_NAME[t]} needs.`, fix: { label: `Remove ${TOOL_NAME[t]}`, run: () => setTools(tools.filter((x) => x !== t)) } });
       }
 
-  const formError = !target ? "Choose a website." : !authorized ? "This website's permission isn't confirmed, so it can't be scanned." : !tools.length ? "Choose at least one kind of check." : !effectiveCategories.length ? "Pick at least one test category under More settings." : !name.trim() ? "Name the scan under More settings." : !scopeConfirmed ? "Tick the scope box to start." : null;
+  const formError = !target ? "Choose a website." : !authorized ? "This website's permission isn't confirmed, so it can't be scanned." : queue.active ? "A scan is already running for this website." : queue.pending ? `Review ${queue.pending} finding${queue.pending === 1 ? "" : "s"} before another full website scan.` : !tools.length ? "Choose at least one kind of check." : !effectiveCategories.length ? "Pick at least one test category under More settings." : !name.trim() ? "Name the scan under More settings." : !scopeConfirmed ? "Tick the scope box to start." : null;
   const canLive = !formError && liveBlockers.length === 0;
 
   const result: ScanWizardResult = {
@@ -183,6 +191,14 @@ export function ScanWizard({
             </Select>
           </Field>
 
+          {target && (queue.pending > 0 || queue.active > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/8 p-3.5 text-sm">
+              <p>{queue.active ? `A scan of ${target.name} is already running. Finish it before starting another.` : `Review the ${queue.pending} pending finding${queue.pending === 1 ? "" : "s"} for ${target.name} before starting another full website scan.`}</p>
+              <Button asChild size="sm"><Link to={activeScan ? `/scans/${activeScan.id}` : reviewQueueUrl(target.id)}>{activeScan ? "View current scan" : "Review findings"}</Link></Button>
+            </div>
+          )}
+
+          {!queue.active && !queue.pending && <>
           {target && authorized && (
             <label className={cn("flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm", scopeConfirmed ? "border-primary/40 bg-primary/5" : "border-border")}>
               <Checkbox checked={scopeConfirmed} onCheckedChange={(v) => setScopeConfirmed(v === true)} className="mt-0.5" />
@@ -283,15 +299,16 @@ export function ScanWizard({
           {canLive && target && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-3.5 text-success" aria-hidden /> {liveTools.map((t) => TOOL_NAME[t]).join(" and ")} will run on {target.name}.{autoAdd.length ? ` AIVERA also allows ${autoAdd.map((a) => `“${a}”`).join(" and ")} in its scope.` : ""} Results wait for your review.</p>
           )}
+          </>}
         </CardContent>
       </Card>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
         <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-          {formError && <span className="text-xs text-muted-foreground sm:mr-2">{formError}</span>}
-          {IS_API ? (
-            <Button disabled={busy || !canLive} onClick={run(onStart)}>{busy ? <Loader2 className="animate-spin" /> : <Play />} Start scan</Button>
+          {!queue.active && !queue.pending && formError && <span className="text-xs text-muted-foreground sm:mr-2">{formError}</span>}
+          {queue.active || queue.pending ? null : IS_API ? (
+            <Button disabled={busy || !canLive} onClick={run(onStart)}>{busy ? <Loader2 className="animate-spin" /> : <Play />} Scan website</Button>
           ) : (
             <Button disabled={busy || !!formError} onClick={run(onSimulate)}>{busy ? <Loader2 className="animate-spin" /> : <FlaskConical />} Run practice scan</Button>
           )}

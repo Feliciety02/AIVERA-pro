@@ -4,13 +4,14 @@ import { cn } from "@/lib/utils";
 /**
  * The layout every detail page shares: what you read on the left, what you do on the right.
  * The side column stays in view while the main column scrolls, so the next action is always one
- * click away. On phones the side column comes first, then the content.
+ * click away. A page may put its main action first on phones.
  */
-export function DetailLayout({ main, aside }: { main: React.ReactNode; aside: React.ReactNode }) {
+export function DetailLayout({ main, aside, mainFirstOnMobile = false }: { main: React.ReactNode; aside: React.ReactNode; mainFirstOnMobile?: boolean }) {
+  const mainContent = <div className="min-w-0 space-y-4 lg:order-1">{main}</div>;
+  const asideContent = <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2 print:hidden">{aside}</aside>;
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] print:block">
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:order-2 print:hidden">{aside}</aside>
-      <div className="min-w-0 space-y-4 lg:order-1">{main}</div>
+      {mainFirstOnMobile ? <>{mainContent}{asideContent}</> : <>{asideContent}{mainContent}</>}
     </div>
   );
 }
