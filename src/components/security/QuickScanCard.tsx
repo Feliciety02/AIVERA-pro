@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { CircleAlert, FlaskConical, Info, Loader2, ScanLine, Settings2 } from "lucide-react";
+import { CircleAlert, FileCheck2, FlaskConical, Info, Loader2, ScanLine, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useDataStore } from "@/stores/dataStore";
@@ -61,13 +61,15 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
   const activeCount = useDataStore((s) => s.scans.filter((scan) => scan.targetId === target.id && ["queued", "running", "paused"].includes(scan.status)).length);
 
   const authorized = target.authorizationStatus === "authorized" && target.authorizationConfirmed;
+  const reviewRequired = canRun && authorized && !!target.projectId && activeCount === 0 && pendingCount > 0;
+  const reviewUrl = `/findings?target=${target.id}&status=unverified`;
   // Why a scan can't start yet, in plain words, with a way to fix it where there is one.
   let blocker: { text: string; fix?: React.ReactNode } | null = null;
   if (!canRun) blocker = { text: "Your role can't start scans. Ask an administrator or a security tester." };
   else if (!authorized) blocker = { text: "The owner's permission for this website isn't confirmed yet." };
   else if (!target.projectId) blocker = { text: "Add this website to a project first (see the box above)." };
   else if (activeCount) blocker = { text: "A scan is already in progress for this website." };
-  else if (pendingCount) blocker = { text: `Review ${pendingCount} pending finding${pendingCount === 1 ? "" : "s"} before starting another full scan.`, fix: <Button size="sm" variant="outline" asChild><Link to={`/findings?target=${target.id}&status=unverified`}>Open review queue</Link></Button> };
+  else if (reviewRequired) blocker = null; // The review queue becomes the primary action below.
   else if (!IS_API) blocker = null; // demo: a practice scan is one click away below
   else if (!liveAvailable) blocker = { text: "Live scanning is turned off on the AIVERA server. An administrator can turn it on in server/.env." };
 
@@ -105,7 +107,7 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
   };
 
   return (
-    <section data-tour="quick-scan" aria-label="Scan this website" className={embedded ? "" : "rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.07] to-transparent p-5"}>
+    <section data-tour="quick-scan" aria-label={reviewRequired ? "Review findings before scanning" : "Scan this website"} className={embedded ? "" : "rounded-xl border border-primary/30 bg-gradient-to-br from-primary/[0.07] to-transparent p-5"}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
@@ -113,9 +115,11 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
           </span>
           <div className="min-w-0">
             {eyebrow && <p className="text-xs font-medium text-primary">{eyebrow}</p>}
-            <h2 className="text-lg font-semibold tracking-tight">{showTargetName ? `Scan ${target.name}` : "Scan this website"}</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{reviewRequired ? `Review ${pendingCount} finding${pendingCount === 1 ? "" : "s"} before the next scan` : showTargetName ? `Scan ${target.name}` : "Scan this website"}</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              {IS_API
+              {reviewRequired
+                ? "Confirm or reject the remaining findings. Then return here to scan again."
+                : IS_API
                 ? `Runs ${tools.length ? tools.map((t) => TOOL_NAME[t]).join(", ").replace(/, ([^,]*)$/, " and $1") : "the security tools"} inside the approved scope with gentle settings. About two minutes; every result waits for your review.`
                 : "Demo mode: makes practice results in your browser. Nothing is sent to the website."}
             </p>
@@ -134,12 +138,16 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" asChild>
+          {!reviewRequired && <Button variant="ghost" size="sm" asChild>
             <Link to={`/scans/new?project=${target.projectId ?? ""}&target=${target.id}`}>
               <Settings2 /> More options
             </Link>
-          </Button>
-          {IS_API ? (
+          </Button>}
+          {reviewRequired ? (
+            <Button className="rounded-full" asChild>
+              <Link to={reviewUrl}><FileCheck2 /> Review {pendingCount} finding{pendingCount === 1 ? "" : "s"}</Link>
+            </Button>
+          ) : IS_API ? (
             <Button className="rounded-full" disabled={!!blocker || starting} onClick={() => setConfirmOpen(true)}>
               {starting ? <Loader2 className="animate-spin" /> : <ScanLine />} {lastScan ? "Run full scan again" : "Scan this website"}
             </Button>
@@ -150,7 +158,7 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
           )}
         </div>
       </div>
-      {IS_API && !blocker && (toAdd.length > 0 || leftOut.length > 0 || !!isolationNote) && (
+      {IS_API && !blocker && !reviewRequired && (toAdd.length > 0 || leftOut.length > 0 || !!isolationNote) && (
         <div role="note" className="mt-4 flex gap-3 rounded-lg bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] px-3 py-2.5 text-sm">
           <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
           <div className="min-w-0 space-y-1">

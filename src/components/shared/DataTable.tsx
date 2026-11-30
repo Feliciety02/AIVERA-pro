@@ -33,9 +33,10 @@ export interface DataTableProps<T> {
   className?: string;
   dense?: boolean;
   caption?: string;
+  rowClassName?: (row: T) => string;
 }
 
-export function DataTable<T>({ data, columns, getRowId, onRowClick, selectable, bulkActions, initialSorting = [], loading, empty, pageSize, className, dense, caption }: DataTableProps<T>) {
+export function DataTable<T>({ data, columns, getRowId, onRowClick, selectable, bulkActions, initialSorting = [], loading, empty, pageSize, className, dense, caption, rowClassName }: DataTableProps<T>) {
   const defaultPageSize = useDataStore((s) => s.settings.table.pageSize);
   const density = useDataStore((s) => s.settings.appearance.density);
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
@@ -128,7 +129,7 @@ export function DataTable<T>({ data, columns, getRowId, onRowClick, selectable, 
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                 onKeyDown={onRowClick ? (e) => (e.key === "Enter" ? onRowClick(row.original) : undefined) : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
-                className={cn(onRowClick && "cursor-pointer focus-visible:bg-accent/50 focus-visible:outline-none")}
+                className={cn(onRowClick && "cursor-pointer focus-visible:bg-accent/50 focus-visible:outline-none", rowClassName?.(row.original))}
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell key={cell.id} className={cn(compact && "py-1.5")}>

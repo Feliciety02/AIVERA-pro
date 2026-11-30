@@ -32,7 +32,7 @@ import { can } from "@/lib/permissions";
 import { findingService } from "@/services";
 import type { VerificationStatus, VulnerabilityFinding } from "@/types";
 
-const STATUS_TONE: Partial<Record<VerificationStatus, string>> = { pending: "text-sev-medium", needs_review: "text-cyan", confirmed: "text-sev-high" };
+const STATUS_TONE: Partial<Record<VerificationStatus, string>> = { pending: "text-sev-medium", needs_review: "text-cyan", confirmed: "text-success" };
 
 const PARAM_KEYS = ["status", "severity", "category", "tool", "origin", "assessor", "project", "target", "scan"] as const;
 
@@ -172,12 +172,12 @@ export default function FindingsPage() {
         <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(["pending", "needs_review", "confirmed", "rejected"] as VerificationStatus[]).map((s) => (
-          <button key={s} type="button" aria-pressed={get("status") === s} onClick={() => set("status")(get("status") === s ? ALL : s)} className={cn("rounded-2xl text-left transition-shadow hover:shadow-md", get("status") === s && "ring-2 ring-primary")}>
-            <MiniStat label={VERIFICATION_STATUS[s].label} value={findings.filter((f) => f.verificationStatus === s).length} tone={STATUS_TONE[s]} />
+          <button key={s} type="button" aria-pressed={get("status") === s} onClick={() => set("status")(get("status") === s ? ALL : s)} className={cn("rounded-2xl text-left transition-shadow hover:shadow-md", get("status") === s && (s === "confirmed" ? "ring-2 ring-success" : "ring-2 ring-primary"))}>
+            <MiniStat label={VERIFICATION_STATUS[s].label} value={findings.filter((f) => f.verificationStatus === s).length} tone={STATUS_TONE[s]} className={s === "confirmed" ? "border-success/40 bg-success/6" : undefined} />
           </button>
         ))}
       </div>
-      <Card>
+      <Card className={get("status") === "confirmed" ? "border-success/35" : undefined}>
         <div className="space-y-2 border-b border-border p-3">
           <FilterBar active={active} onReset={() => { setQ(""); setParams({}, { replace: true }); }}>
             <SearchInput value={q} onChange={setQ} placeholder="Search findings" />
@@ -200,6 +200,7 @@ export default function FindingsPage() {
           data={rows}
           columns={columns}
           getRowId={(f) => f.id}
+          rowClassName={(f) => f.verificationStatus === "confirmed" ? "bg-success/6 hover:bg-success/12 focus-visible:bg-success/12 data-[state=selected]:bg-success/15" : ""}
           loading={loading}
           selectable
           onRowClick={(f) => navigate(`/findings/${f.id}`)}

@@ -75,7 +75,7 @@ export default function AnalyticsPage() {
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <MiniStat label="Findings in range" value={f.length} />
-          <MiniStat label="Confirmed" value={confirmed.length} tone="text-sev-high" />
+          <MiniStat label="Confirmed" value={confirmed.length} tone="text-success" />
           <MiniStat label="Verification rate" value={`${percent(decided.length, f.length)}%`} sub="findings with a final decision" />
           <MiniStat label="Confirmation rate" value={`${percent(confirmed.length, decided.length)}%`} sub="confirmed of decided" />
           <MiniStat label="Remediation rate" value={`${percent(closedTasks.length, tasks.length)}%`} sub={`${closedTasks.length}/${tasks.length} tasks closed`} tone="text-primary" />

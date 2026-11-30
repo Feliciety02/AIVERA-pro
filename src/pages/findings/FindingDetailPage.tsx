@@ -167,9 +167,18 @@ export default function FindingDetailPage() {
             <Button className="w-full" onClick={() => goTo(nextToReview.id)}>
               Next to review <ArrowRight />
             </Button>
+          ) : toReview.length === 0 ? (
+            <div className="space-y-2">
+              <Button className="w-full" asChild>
+                <Link to="/findings?status=confirmed">Plan remediation <ArrowRight /></Link>
+              </Button>
+              <Button className="w-full" variant="outline" asChild>
+                <Link to={`/targets/${finding.targetId}`}>Return to website to scan again</Link>
+              </Button>
+            </div>
           ) : (
             <Button className="w-full" asChild>
-              <Link to="/findings?status=confirmed">Plan remediation <ArrowRight /></Link>
+              <Link to={`/findings?target=${finding.targetId}&status=unverified`}>Continue reviewing <ArrowRight /></Link>
             </Button>
           )}
         </div>
@@ -177,7 +186,7 @@ export default function FindingDetailPage() {
 
       {decided ? (
         <div className={cn("flex items-start gap-3", justSaved && "border-t border-border pt-4")}>
-          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", current === "confirmed" ? "bg-destructive/12 text-destructive" : "bg-success/12 text-success")}>
+          <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", current === "confirmed" ? "bg-success/12 text-success" : "bg-secondary text-secondary-foreground")}>
             {current === "confirmed" ? <ShieldAlert className="size-[18px]" /> : <ShieldCheck className="size-[18px]" />}
           </span>
           <div className="min-w-0 text-sm">

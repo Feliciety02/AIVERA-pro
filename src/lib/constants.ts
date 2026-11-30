@@ -86,7 +86,7 @@ export const SCAN_STATUS: Record<ScanStatus, StatusMeta> = {
 
 export const VERIFICATION_STATUS: Record<VerificationStatus, StatusMeta> = {
   pending: { label: "Not checked yet", tone: "warning" },
-  confirmed: { label: "Confirmed", tone: "danger" },
+  confirmed: { label: "Confirmed", tone: "primary" },
   rejected: { label: "Not a problem", tone: "neutral" },
   needs_review: { label: "Needs another look", tone: "info" },
 };

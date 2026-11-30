@@ -116,11 +116,11 @@ export function CodeBlock({ children, className, label }: { children: string; cl
   );
 }
 
-export function MiniStat({ label, value, tone, sub }: { label: string; value: React.ReactNode; tone?: string; sub?: React.ReactNode }) {
+export function MiniStat({ label, value, tone, sub, className }: { label: string; value: React.ReactNode; tone?: string; sub?: React.ReactNode; className?: string }) {
   // A small dot carries the colour; the number stays dark so a row of stats reads calmly.
   const color = tone?.startsWith("text-") && tone !== "text-foreground" ? `var(--${tone.slice(5)})` : undefined;
   return (
-    <div className="h-full rounded-2xl border border-border bg-card px-4 py-3.5">
+    <div className={cn("h-full rounded-2xl border border-border bg-card px-4 py-3.5", className)}>
       <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
         {color && <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />}
         <span className="truncate">{label}</span>
