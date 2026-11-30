@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -64,6 +64,7 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
   const scoped = src.findings.filter((f) => targetIds.includes(f.targetId) && inPeriod(f.discoveredAt));
   const confirmed = scoped.filter((f) => f.verificationStatus === "confirmed");
   const unverified = scoped.filter((f) => f.verificationStatus === "pending" || f.verificationStatus === "needs_review");
+  const projectPending = src.findings.filter((f) => f.projectId === projectId && (f.verificationStatus === "pending" || f.verificationStatus === "needs_review"));
   const template = REPORT_TEMPLATES.find((t) => t.id === templateId) ?? REPORT_TEMPLATES[0]!;
 
   const error = !project ? "Choose a project." : !targetIds.length ? "Choose at least one website." : !from || !to || from > to ? "Check the dates." : !title.trim() ? "Add a title." : null;
@@ -107,7 +108,7 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><FileText className="size-4" /> Create report</DialogTitle>
-          <DialogDescription>Built from the findings people confirmed. You can download it right after.</DialogDescription>
+          <DialogDescription>Drafted from the selected project. Review it before sharing.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -118,6 +119,13 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
                 <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             </Field>
+          )}
+          {project && projectPending.length > 0 && (
+            <div role="alert" className="rounded-xl border border-warning/40 bg-warning/8 p-3 text-sm">
+              <p className="font-medium">{projectPending.length} finding{projectPending.length === 1 ? "" : "s"} still awaiting review in {project.name}.</p>
+              <p className="mt-1 text-muted-foreground">They will not appear as confirmed vulnerabilities in this report. Review them before sharing a final report.</p>
+              <Button asChild size="sm" variant="outline" className="mt-2"><Link to={`/findings?project=${project.id}&status=unverified`} onClick={() => onOpenChange(false)}>Review findings</Link></Button>
+            </div>
           )}
           <Field id="cr-type" label="Type of report" hint={template.description}>
             <ChoiceChips label="Type of report" value={templateId} options={REPORT_TEMPLATES.map((t) => ({ value: t.id, label: TYPE_LABEL[t.id] ?? t.name }))} onChange={setTemplateId} />
@@ -131,7 +139,7 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
               </p>
               <button type="button" className="shrink-0 text-xs font-medium text-primary hover:underline" onClick={() => setAdjust((v) => !v)}>{adjust ? "Done" : "Adjust"}</button>
             </div>
-            {confirmed.length === 0 && project && <p className="mt-1 text-xs text-muted-foreground">The report will state that no vulnerabilities were confirmed.</p>}
+            {confirmed.length === 0 && project && <p className="mt-1 text-xs text-muted-foreground">The report will state that no vulnerabilities were confirmed{projectPending.length ? " so far; pending findings still need review" : ""}.</p>}
             {adjust && (
               <div className="mt-3 space-y-3 border-t border-border pt-3">
                 <Input aria-label="Report title" value={title} onChange={(e) => setTitle(e.target.value)} />

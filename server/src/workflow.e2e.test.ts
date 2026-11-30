@@ -168,6 +168,7 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
     const finding = (state.findings as Array<Record<string, any>>).find((f) => f.scanId === scanId && String(f.title).startsWith('Cookie "session_id"'));
     assert.ok(finding, "Expected a medium-severity cookie observation");
     assert.equal(finding.verificationStatus, "pending");
+    assert.equal((await call("/scans/automated", "POST", scanRequest, assessor)).status, 409, "A new full scan waits for pending finding review");
     const verified = await call(`/findings/${finding.id}/verifications`, "POST", {
       toStatus: "confirmed", notes: "Reproduced on the loopback lab response; the session cookie lacks HttpOnly.",
       decisionReason: "Observed directly in the test response", evidenceReviewed: true,

@@ -1,4 +1,4 @@
-/** Build the root README tour and capture archive from the screenshot manifest. */
+/** Build the current README and label the November 2026 screenshot tour as historical. */
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -72,9 +72,9 @@ const readme = `<p align="center">
 
 <h1 align="center">AIVERA Pro</h1>
 
-<p align="center">The team edition of AIVERA: an intelligent web security assessment and vulnerability management app for authorized projects, evidence review, remediation, and reporting across five roles.</p>
+<p align="center">The team edition of AIVERA: web security assessment, evidence review, remediation, and reporting across three current roles.</p>
 
-<p align="center"><code>PRO edition</code> &nbsp; <code>Version 0.1.0</code> &nbsp; <code>React 19 + Vite 7</code> &nbsp; <code>Express + Prisma + SQLite</code> &nbsp; <code>Five team roles</code></p>
+<p align="center"><code>PRO edition</code> &nbsp; <code>Version 0.1.0</code> &nbsp; <code>React 19 + Vite 7</code> &nbsp; <code>Express + Prisma + SQLite</code> &nbsp; <code>Three team roles</code></p>
 
 <p align="center">
   <a href="#run-locally"><img src="docs/readme/run-button.svg" width="216" alt="Run locally"></a>
@@ -108,68 +108,29 @@ The browser demo uses synthetic data. API mode stores projects and findings in S
 
 ## App tour
 
-These **${images.length} unedited ${viewport.replace("x", " × ")} screenshots** show the public pages and the main menu screens for all five demo roles, captured in Microsoft Edge on **${date}**. They use **${mode}**; empty states reflect the seeded demo data. Select an image to open it at full size. The [capture archive](${archive}/README.md) lists routes, capture details, and file hashes.
+These **${images.length} unedited ${viewport.replace("x", " × ")} screenshots** are a historical tour captured in Microsoft Edge on **${date}**. They show an earlier five-role interface; the current app uses the three roles described below. They use **${mode}**; empty states reflect the seeded demo data. Select an image to open it at full size. The [capture archive](${archive}/README.md) lists routes, capture details, and file hashes.
 
 ${sections.join("\n\n")}
 
 ## Roles
 
-| Role | Main work |
+| Current role | Main work |
 | --- | --- |
-| **Administrator** | Manage access, settings, projects, assessments, and system oversight |
-| **Security Lead** | Coordinate assessments and approve high-impact findings, fixes, and final reports |
-| **Security Assessor** | Run authorized assessments, review evidence, verify findings, and draft reports |
-| **Remediation Owner** | Work assigned fixes and request retests |
-| **Viewer** | Read project status and available results |
+| **Administrator** | Manages access and projects, authorizes websites, signs off high-impact findings, and approves fix closure and final reports |
+| **Security Tester** | Scans authorized websites, reviews evidence, confirms or rejects findings, retests fixes, and drafts reports |
+| **Website Owner** | Works assigned fixes and records what changed and where the tester can check it |
+
+Older Security Lead and Viewer accounts are mapped to current roles for compatibility. The screenshots above document the earlier five-role interface.
 
 ## How it works
 
-Each assessment passes work between the five roles. The branches show what happens when an assessor rejects a finding, when a fix fails retesting, and when a critical or high finding needs lead sign-off.
+1. The administrator creates a project and authorizes a website after written permission is recorded. Testing is blocked until authorization is complete.
+2. The tester runs a scan or imports tool output, then reviews each pending finding. A full website scan or import cannot start again for that website until its pending findings are decided.
+3. The tester confirms or rejects each finding from evidence. A confirmation creates a fix task; critical and high findings need a separate administrator sign-off.
+4. The website owner changes the application and records what changed and where it is deployed. A narrow automatic recheck may suggest a result, but the tester checks the original issue and records **Still there** or **Issue is gone**. This fix retest does not require another full website scan.
+5. The administrator approves closure after a passed retest. The tester can draft a project report after review while fixes continue; the administrator approves the final report. Pending findings are flagged during report creation and are excluded from confirmed results.
 
-\`\`\`mermaid
-flowchart TD
-    A["Administrator<br/>Activates accounts, manages roles, and oversees projects"]
-    L1["Security Lead<br/>Creates the project and approves target authorization"]
-    S1["Security Assessor<br/>Assesses the target and reviews evidence"]
-    D{"Assessor decision"}
-    X["Rejected finding<br/>Decision logged; no fix task"]
-    C["Confirmed finding<br/>Risk record and fix task created"]
-    Q["Review queue complete<br/>Every finding has a human decision"]
-    H["Security Lead<br/>Signs off critical or high findings"]
-    R["Remediation Owner<br/>Works the assigned fix and requests a retest"]
-    S2["Security Assessor<br/>Retests the fix and records the result"]
-    P{"Retest passed?"}
-    L2["Security Lead<br/>Approves closing the fix"]
-    RP["Security Assessor<br/>Drafts report after findings are reviewed"]
-    L3["Security Lead<br/>Approves the final report"]
-    V["Viewer<br/>Follows project status and reads approved reports"]
-    A -->|Team access| L1
-    L1 -->|Authorized work| S1
-    S1 --> D
-    D -->|Rejected| X
-    D -->|Confirmed| C
-    X --> Q
-    C --> Q
-    C -->|Fix task| R
-    C -.->|Critical or high| H
-    R -->|Ready for retest| S2
-    S2 --> P
-    P -->|Failed| R
-    P -->|Passed| L2
-    Q --> RP
-    RP --> L3
-    L2 -.->|Closure status| V
-    L3 -->|Approved results| V
-\`\`\`
-
-- **Administrator → team:** Activates accounts, controls roles and settings, and can oversee any project. The administrator makes it possible for the assigned team to work together.
-- **Security Lead → Security Assessor:** Sets up the project team and checks that a target is authorized before testing. The lead also signs off critical and high findings after an assessor confirms them.
-- **Security Assessor → decision:** Runs authorized checks or imports tool output, reviews evidence, and confirms or rejects each finding. A rejection is logged without creating a fix task. A confirmation creates a risk record and a task for the remediation owner. AI can help interpret evidence but cannot verify a finding.
-- **Remediation Owner → Security Assessor:** Works the assigned fix and marks it ready for retest. If the retest fails, the task returns to the owner for more work.
-- **Security Assessor → Security Lead:** Records retest results and drafts the assessment report when all findings have been reviewed. Reporting can proceed while fix tasks continue. A passed retest goes to the lead for closure approval; the lead also approves the final report. Critical and high confirmed findings need a separate lead sign-off.
-- **Security Lead → Viewer:** Makes approved results available. Viewers can follow project status during the work and read approved reports, but cannot change the assessment.
-
-Dashed paths show the additional lead sign-off and updates to the viewer. A failed retest loops back to the fix owner; a rejected finding creates no fix task and is excluded from verified report findings. Administrators can step in throughout, and viewers can follow status while work progresses. The browser demo uses synthetic local data; API mode enforces roles and scope on the server and stores records in SQLite. See the [system design](docs/System-Design.md) for the full workflow.
+A failed retest returns the task to the owner. Rejected findings do not create fix tasks. AI suggestions never replace a person's decision. See the [system design](docs/System-Design.md) for the detailed workflow.
 
 ## Run locally
 

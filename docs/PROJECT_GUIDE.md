@@ -19,12 +19,12 @@ Sign in with a seeded account (`admin@aivera.local`, `assessor@aivera.local`
 or `developer@aivera.local`) using the password set as `SEED_DEMO_PASSWORD` in `server/.env`. Change it before any shared
 deployment. An existing database from before the team roles gets the new accounts with `npm run db:accounts` (no reseed).
 
-**Team roles and workflow:** Administrator > Security Lead > Security Assessor > Remediation Owner > Viewer, defined once in
-`src/lib/permissions.ts` and enforced by the server. People see only their projects. Nobody approves their own work: the
-lead signs off critical and high findings, approves closing fixes and makes reports final. Assignments are automatic
-(`server/src/workflowRules.ts`): findings to the least busy assessor, fix tasks with a due date by severity to the
-developer, retests to the confirming assessor, approvals to the lead, overdue fixes escalated, and open work handed over
-when someone leaves. See [SETUP.md](SETUP.md#33-create-the-database) for the full table.
+**Team roles and workflow:** Administrator, Security Tester and Website Owner are defined in
+`src/lib/permissions.ts` and enforced by the server. People see only their projects. Nobody approves their own work:
+an administrator signs off critical and high findings, approves closing fixes and makes reports final. Assignments are
+automatic (`server/src/workflowRules.ts`): findings to the least busy tester, fix tasks with a due date by severity to
+the website owner, retests to the confirming tester, approvals to an administrator, overdue fixes escalated, and open
+work handed over when someone leaves. See [SETUP.md](SETUP.md#33-create-the-database) for the full table.
 
 `npm run dev:full` reloads the API whenever a server file changes. On restart, queued or interrupted scans resume and reuse saved tool results; the tool that was running may be contacted again. For long scans, run `npm run server:start` and `npm run dev` in two terminals to avoid frequent restarts.
 
@@ -57,9 +57,9 @@ approval before *Resolved*), and an append-only activity log. Live target contac
 
 ### Automated assessment in API mode
 
-Install Nmap and Docker on the dedicated assessment machine, pull `ghcr.io/zaproxy/zaproxy:stable`, and set `AIVERA_LIVE_SCANS_ENABLED=true` plus `AIVERA_ALLOWED_SCAN_HOSTS=<exact lab host>` in `server/.env`. Register only an approved lab target with explicit hosts, paths, exclusions, and an authorization reference. In **Scan Center → New assessment**, choose Nmap and/or OWASP ZAP with the Passive or Baseline profile, then select **Start Automated Assessment**. The API queues a background run, Nmap performs bounded TCP discovery, ZAP spiders inside a generated context with passive checks, and the server normalizes results into pending findings and evidence. Configured Gemini analysis automatically interprets the scan and drafts remediation for up to three findings. An assessor must still verify every finding.
+Install Nmap and Docker on the dedicated assessment machine, pull `ghcr.io/zaproxy/zaproxy:stable`, and set `AIVERA_LIVE_SCANS_ENABLED=true` plus `AIVERA_ALLOWED_SCAN_HOSTS=<exact lab host>` in `server/.env`. Register only an approved lab target with explicit hosts, paths, exclusions, and an authorization reference. On the website page, choose **Scan this website** for safe defaults, or **More options** to choose tools and depth, then **Scan website**. The API queues a background run, Nmap performs bounded TCP discovery, ZAP spiders inside a generated context with passive checks, and the server normalizes results into pending findings and evidence. Configured Gemini analysis automatically interprets the scan and drafts remediation for up to three findings. A tester must still verify every finding.
 
-Before another scan or tool import for the same target, decide every pending or needs-review finding. Each completed rescan stays in scan history; recurring alerts reuse the existing finding instead of adding another review row, while new alerts enter a new review batch. Deleting a target from its detail page removes its scan history and related assessment records so it can be registered again. For older databases, `npm run db:dedupe` previews repeated unreviewed rows and `npm run db:dedupe -- --apply` consolidates them; back up the database before applying it. Old finding links redirect to the retained record.
+Before another full website scan or tool import for the same target, decide every pending or needs-review finding. The scan screen links directly to that review queue. A fix retest is different: the tester checks the original issue from **Fixes** and records **Still there** or **Issue is gone** without starting another full scan. Each completed rescan stays in scan history; recurring alerts reuse the existing finding instead of adding another review row, while new alerts enter a new review batch. Deleting a target from its detail page removes its scan history and related assessment records so it can be registered again. For older databases, `npm run db:dedupe` previews repeated unreviewed rows and `npm run db:dedupe -- --apply` consolidates them; back up the database before applying it. Old finding links redirect to the retained record.
 
 Three tools can run: Nmap, OWASP ZAP, and AIVERA's own HTTP and TLS inspector (one plain GET plus TLS handshakes; it checks security headers, cookie flags, certificate validity and expiry, and whether TLS 1.0 or 1.1 is still accepted). Each tool needs its own permission in the target's scope. The Docker and Nmap executables are not bundled. See [the authorized target lab plan](Authorized-Target-Lab.md) before a live demonstration.
 
@@ -85,25 +85,19 @@ TanStack Table 8 · date-fns 4 · Sonner · jsPDF + jspdf-autotable (client-side
 
 ---
 
-## End-to-end demo script (all steps share one state store)
+## End-to-end demo script (three current roles)
 
-1. Open AIVERA → `/login`, choose **Jordan Kim (Security Assessor)**.
-2. **Dashboard**: metrics computed from state (only *Confirmed* findings count as vulnerabilities).
-3. **Projects → New project**: validated multi-section form → project detail page.
-4. **Register target** (from the project), URL is syntax-validated only and **never contacted**; the
-   "I confirm that this application is authorized…" checkbox is required; scope (hosts, allowed/excluded paths,
-   categories, allowed/restricted activities) is defined in the same form. Use **Add &lt;host&gt; to scope**.
-5. On the target page: **Edit scope** to add an exclusion; review the scope visualization.
-6. **Configure demo scan** → 6-step wizard (project → authorized target → confirm scope → tools → configuration → review).
-   **Start Automated Assessment** is available in API mode when the live scan gate and tool prerequisites are configured. Otherwise click **Run Demo Simulation**.
-7. Watch the progress (labelled **SIMULATED**). Findings appear when it completes (toast → *View findings*).
-8. Open a finding → **AI Analysis** tab → *Generate sample analysis* ("Sample AI Analysis, Demo Mode").
-9. **Technical Evidence** tab → review / mark evidence reviewed.
-10. **Confirm** (notes + reason + evidence attestation + second confirmation) or **Reject**.
-11. Back on the **Dashboard**: confirmed / critical / pending counts update.
-12. **Risk & Remediation** tab → **Create task** → **Remediation Tracking**: Start work → Request retest →
-    Record retest passed → **Approve & resolve** (resolution is blocked until a passed retest + manual approval).
-13. **Reports → Create report**: 7-step wizard → preview → **Generate** → **Download PDF** (real PDF, watermarked "DEMO DATA").
+1. Sign in as assessor@aivera.local (Security Tester). Open **Home** or **Websites**, then open an authorized website. For a new website, record written permission and its project; an administrator approves testing before a live scan.
+2. Choose **Scan this website** for a practice scan in browser demo mode. In API mode, use an approved loopback lab and explicitly enable live scanning. **More options** opens the detailed scan settings.
+3. Open **Findings** from the completed scan. Review evidence and confirm or reject each pending observation. The confirmation dialog records notes, reason and evidence review; AI text remains advisory.
+4. Try **Scan website again** while findings are pending: the app sends you to that website's review queue. After all pending decisions, a new full scan or import becomes available.
+5. Confirm one finding. A fix task is created. Sign in as developer@aivera.local (Website Owner), open **My work**, start the fix, then choose **Ready for retest** and record what changed and where the tester can check it.
+6. Return as the tester. Open the fix in **My work** or **Fixes**, check the original issue, and record **Still there** or **Issue is gone**. API mode may show a narrow automatic recheck suggestion and evidence; the tester makes the final decision. A full website scan is not required for this retest.
+7. Sign in as admin@aivera.local (Administrator). Approve closing a fix only after a passed retest. Critical and high confirmed findings also require a separate sign-off.
+8. As the tester, open **Reports ? New report**. Choose the project and report type; websites, period and summary are filled in. Pending findings in that project are flagged and excluded from confirmed results. A report can state that no vulnerabilities were confirmed after review. Download the PDF from the report page.
+9. Submit the report for approval. As the administrator, review and approve it. The author cannot approve their own report.
+
+The API workflow can be checked without touching a real target with npm run test:e2e: it uses a disposable SQLite database and a loopback lab site.
 
 ---
 
@@ -112,17 +106,17 @@ TanStack Table 8 · date-fns 4 · Sonner · jsPDF + jspdf-autotable (client-side
 | Area | Routes |
 |---|---|
 | Auth (demo) | `/login` |
-| Overview | `/dashboard`, `/analytics` |
+| Overview and assigned work | `/dashboard`, `/my-work`, `/analytics` |
 | Projects | `/projects`, `/projects/new`, `/projects/:projectId`, `/projects/:projectId/edit` |
 | Targets & scope | `/targets`, `/targets/new`, `/targets/:targetId`, `/targets/:targetId/edit` |
-| Reconnaissance | `/reconnaissance` (Overview, Host, Port, Service, DNS, Endpoint, History tabs) |
+| Discovery | `/targets?view=discovery` (`/reconnaissance` redirects here) |
 | Scan Center | `/scans`, `/scans/new`, `/scans/:scanId` |
 | Vulnerability Assessment | `/assessments`, `/assessments/:categoryId` (8 categories, 6 emphasised) |
 | AI Security Analyst | `/ai-analyst` (6 modes) |
 | Findings & Evidence | `/findings`, `/findings/:findingId` |
-| Risk Management | `/risks` (5×5 matrix, register, trends) |
+| Risk priority | `/findings?view=risks` (`/risks` redirects here) |
 | Remediation | `/remediation` (board, list, insights, timeline) |
-| Reports | `/reports`, `/reports/new`, `/reports/:reportId` |
+| Reports | `/reports`, `/reports?new=1`, `/reports/:reportId` (`/reports/new` redirects to the create dialog) |
 | Activity Logs | `/activity` |
 | System | `/users`, `/integrations`, `/settings` |
 
@@ -170,7 +164,7 @@ findings table with search, multi-filter, sort, pagination, row selection, bulk 
 evidence review toggles and sensitive-value masking · human verification workflow with audit history ·
 sample AI analyses (6 modes) with history, copy, send-to-verification-queue · automatic risk record on confirmation ·
 editable 5×5 risk matrix/register · remediation tasks with retest + manual approval workflow and timeline ·
-analytics with date-range & project filters · report wizard, print view and **real PDF export** ·
+analytics with date-range & project filters · report creation dialog, print view and **real PDF export** ·
 activity log with filters and CSV export · notifications · user/role management with role-based navigation ·
 settings (theme dark/light/system, density, page size, notifications, safeguards, defaults) · global search · reset demo data.
 
