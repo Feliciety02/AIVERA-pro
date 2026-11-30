@@ -388,10 +388,11 @@ export const reportService = {
 };
 
 export const userService = {
-  async update(id: ID, patch: Partial<Pick<User, "role" | "status" | "title" | "assignedProjectIds">>) {
+  async update(id: ID, patch: Partial<Pick<User, "role" | "status" | "title" | "assignedProjectIds" | "email">> & { currentPassword?: string }) {
     if (IS_API) return void (await mutate(`/users/${id}`, patch, "PATCH"));
     await delay(LATENCY);
-    store().updateUser(id, patch);
+    const { currentPassword: _password, ...updates } = patch;
+    store().updateUser(id, updates);
   },
 };
 

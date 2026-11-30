@@ -111,7 +111,7 @@ export function App() {
             classNames: {
               // pr-10 leaves room for the close button, which sits inside the top-right corner.
               // A toast with a link (its action button) is clickable as a whole; see useToastClick.
-              toast: "!rounded-2xl !border !border-border !bg-card !text-foreground !shadow-lg !text-[13px] !gap-3 !py-3.5 !pl-4 !pr-10 !border-l-4 has-[[data-action]]:cursor-pointer has-[[data-action]]:hover:!bg-accent/40",
+              toast: "!rounded-2xl !border !border-border !bg-card !text-foreground !shadow-lg !text-[13px] !gap-3 !py-3.5 !pl-4 !pr-10 !border-l-4 has-[[data-action]]:cursor-pointer has-[[data-action]]:hover:!bg-accent",
               title: "!font-semibold !text-foreground",
               description: "!text-muted-foreground !leading-relaxed",
               icon: "!mt-0.5 !self-start",

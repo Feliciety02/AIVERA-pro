@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FlaskConical, Globe, Loader2, Network, Play, Radar, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ChevronDown, FlaskConical, Globe, Loader2, Network, Play, Radar, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { CATEGORIES, SCAN_PROFILES, TOOL_META } from "@/lib/constants";
 import { ACTIVE_SCAN_ACTIVITY, AUTH_SCAN_ACTIVITY, TOOL_ACTIVITY, hasActivity, isLoopbackUrl, missingScanActivities, standardScanActivities, toolPermitted, toolsNeedingIsolation, type LiveTool } from "@/features/scanPermissions";
 import { IS_API, automationService, targetService, type ScanCredentialStatus } from "@/services";
 import { cn } from "@/lib/utils";
+import { urlScopeVerdict } from "@/features/imports/parsers";
 import type { ApplicationSettings, AssessmentCategoryId, OutputFormat, Project, ScanConfig, ScanProfile, ScanTool, Target } from "@/types";
 
 const TOOL_ICONS: Record<ScanTool, typeof Network> = { nmap: Network, owasp_zap: ScanSearch, dns_utils: Globe, http_inspector: Radar };
@@ -127,6 +128,8 @@ export function ScanWizard({
   // Standard activities the chosen tools need are added to the scope automatically when the scan
   // starts. Only a tool AIVERA deliberately leaves out (port scanning on shared hosting) blocks.
   if (IS_API && target) {
+    const pageScope = urlScopeVerdict(target.url, target);
+    if (!pageScope.ok) liveBlockers.push({ text: `The website address is outside its approved paths: ${pageScope.reason}. Update the website scope before scanning.` });
     const blocked = toolsNeedingIsolation(target.url, liveTools as LiveTool[], egressIsolated);
     if (blocked.length)
       liveBlockers.push({
@@ -215,8 +218,10 @@ export function ScanWizard({
 
           {target && (
             <details className="group rounded-xl border border-border">
-              <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                More settings <span className="text-xs font-normal text-muted-foreground">Up to {rps} request{rps === 1 ? "" : "s"} a second · stops after {timeLimit} min · {effectiveCategories.length} kind{effectiveCategories.length === 1 ? "" : "s"} of check</span>
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <span className="shrink-0">More settings</span>
+                <span className="ml-auto min-w-0 text-right text-xs font-normal text-muted-foreground">Up to {rps} request{rps === 1 ? "" : "s"} a second · stops after {timeLimit} min · {effectiveCategories.length} kind{effectiveCategories.length === 1 ? "" : "s"} of check</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
               <div className="space-y-4 border-t border-border p-3.5">
                 <Field id="scan-name" label="Scan name"><Input id="scan-name" value={name} onChange={(e) => setName(e.target.value)} /></Field>

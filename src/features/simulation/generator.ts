@@ -26,8 +26,12 @@ function hash(input: string): number {
   return h;
 }
 
-/** Simple scope path matcher: "/api/*" matches "/api/x"; exact paths match themselves. */
+/** A directory pattern covers its base page and descendants, matching ZAP's scope context. */
 export function pathMatches(pattern: string, path: string): boolean {
+  if (pattern.endsWith("/*")) {
+    const base = pattern.slice(0, -2);
+    return path === base || path.startsWith(`${base}/`);
+  }
   if (pattern.endsWith("*")) return path.startsWith(pattern.slice(0, -1));
   return path === pattern || path.startsWith(pattern.endsWith("/") ? pattern : `${pattern}/`);
 }

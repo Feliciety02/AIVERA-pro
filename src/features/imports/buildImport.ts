@@ -5,7 +5,7 @@
  *
  * All created findings start as "pending", importing never verifies anything.
  */
-import type { Endpoint, Evidence, Host, Port, ProjectTarget, Scan, ScanResult, ScanTool, VulnerabilityFinding } from "@/types";
+import type { AssessmentCategoryId, Endpoint, Evidence, Host, Port, ProjectTarget, Scan, ScanResult, ScanTool, VulnerabilityFinding } from "@/types";
 import { CATEGORY_BY_ID } from "@/lib/constants";
 import { hostInScope, RISKY_SERVICES, urlScopeVerdict, type ParseResult } from "./parsers";
 
@@ -29,6 +29,8 @@ export interface ImportOptions {
   now: string;
   raw: string;
   fileName: string;
+  /** Live scans only: the assessor's selected categories. Imports use the target's full approved scope. */
+  selectedCategories?: AssessmentCategoryId[];
 }
 
 const RAW_LIMIT = 20_000;
@@ -47,6 +49,10 @@ export function buildImport(parsed: ParseResult, target: ProjectTarget, o: Impor
   const findings: VulnerabilityFinding[] = [];
   const evidence: Evidence[] = [];
   const allowedCats = new Set(target.scope.allowedCategories);
+  const selectedCats = o.selectedCategories ? new Set(o.selectedCategories) : null;
+  const categoryBlock = (category: AssessmentCategoryId) => !allowedCats.has(category)
+    ? `category "${CATEGORY_BY_ID[category].short}" not permitted by scope`
+    : selectedCats && !selectedCats.has(category) ? `category "${CATEGORY_BY_ID[category].short}" not selected for this scan` : null;
   let n = 0;
   const nextFindingId = () => `fnd-${o.scanId}-${++n}`;
   const code = () => `FND-${String(o.findingStartIndex + n - 1).padStart(4, "0")}`;
@@ -63,8 +69,9 @@ export function buildImport(parsed: ParseResult, target: ProjectTarget, o: Impor
       ports.push({ id: `prt-${o.scanId}-${hi}-${pi}`, hostId, port: p.port, protocol: p.protocol, state: p.state, service: p.service, version: p.version, source: "nmap", observedAt: o.now, dataOrigin: "imported" });
       const risky = RISKY_SERVICES[p.port];
       if (!risky || p.state !== "open") return;
-      if (!allowedCats.has("config_https")) {
-        skipped.push(`Exposed ${risky.label} on ${h.hostname}:${p.port}, category "${CATEGORY_BY_ID.config_https.short}" not permitted by scope (port still recorded)`);
+      const blockedCategory = categoryBlock("config_https");
+      if (blockedCategory) {
+        skipped.push(`Exposed ${risky.label} on ${h.hostname}:${p.port}, ${blockedCategory} (port still recorded)`);
         return;
       }
       const id = nextFindingId();
@@ -104,8 +111,9 @@ export function buildImport(parsed: ParseResult, target: ProjectTarget, o: Impor
       return v.ok;
     });
     if (!inScope.length) return;
-    if (!allowedCats.has(a.category)) {
-      skipped.push(`${a.name}, category "${CATEGORY_BY_ID[a.category].short}" not permitted by scope`);
+    const blockedCategory = categoryBlock(a.category);
+    if (blockedCategory) {
+      skipped.push(`${a.name}, ${blockedCategory}`);
       return;
     }
     inScope.forEach((i, ii) => {

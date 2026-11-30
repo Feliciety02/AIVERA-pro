@@ -3,11 +3,10 @@
  *
  *   npm run db:seed                 refuses if the database already has data
  *   npm run db:seed -- --if-empty   seeds a new database, does nothing otherwise (used by db:setup)
- *   npm run db:seed -- --force      backs the database up to server/prisma/backups, then replaces it
+ *   npm run db:seed -- --force      makes a verified backup beside the configured database, then replaces it
  */
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { dbFilePath, prisma } from "./db.ts";
+import { execFileSync } from "node:child_process";
+import { prisma } from "./db.ts";
 import { seedDatabase } from "./seedData.ts";
 
 const args = process.argv.slice(2);
@@ -30,15 +29,8 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    if (existsSync(dbFilePath)) {
-      const dir = join(dirname(dbFilePath), "backups");
-      mkdirSync(dir, { recursive: true });
-      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
-      const backup = join(dir, `${basename(dbFilePath, ".db")}-before-seed-${stamp}.db`);
-      // VACUUM INTO takes a consistent copy even while the API server has the database open.
-      await prisma.$executeRawUnsafe(`VACUUM INTO '${backup.replace(/'/g, "''")}'`).catch(() => copyFileSync(dbFilePath, backup));
-      console.log(`Backed up the current database to ${backup}`);
-    }
+    // Refuse to reset data unless the snapshot, audit anchor and disposable restore all verify.
+    execFileSync(process.execPath, ["scripts/backup-db.mjs"], { cwd: process.cwd(), env: process.env, stdio: "inherit" });
   }
   await seedDatabase();
   const counts = { users: await prisma.user.count(), projects: await prisma.project.count(), findings: await prisma.finding.count() };

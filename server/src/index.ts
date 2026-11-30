@@ -23,6 +23,7 @@ import { prisma } from "./db.ts";
 import { sealPending } from "./auditChain.ts";
 import { remindOverdueFixes, remindUnverifiedFindings } from "./workflowRules.ts";
 import { recoverAutoRetests } from "./autoRetest.ts";
+import { processEmailOutbox, recoverEmailOutbox } from "./mail.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -76,7 +77,7 @@ if (env.isProd && existsSync(dist)) {
 // In development the website is served by Vite (which proxies /api here), so opening
 // this port directly would show "Cannot GET /". Point people to the real address instead.
 if (!env.isProd) {
-  const appUrl = process.env.AIVERA_APP_URL ?? "http://localhost:5173";
+  const appUrl = "http://localhost:5173";
   app.get(/^\/(?!api).*/, (_req, res) => {
     res.type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AIVERA API</title><style>
@@ -97,7 +98,8 @@ app.use(errorHandler);
 await prisma.user.updateMany({ where: { role: "lead" }, data: { role: "administrator" } });
 await prisma.user.updateMany({ where: { role: "viewer" }, data: { role: "remediation_owner" } });
 
-app.listen(env.port, () => console.log(`AIVERA API listening on http://localhost:${env.port}`));
+const bindHost = process.env.AIVERA_BIND_HOST || "127.0.0.1";
+app.listen(env.port, bindHost, () => console.log(`AIVERA API listening on http://${bindHost}:${env.port}`));
 // Run reminders even when nobody opens the app. The in-process guard prevents overlapping runs;
 // the reminder functions also check stored notifications before sending a repeat.
 let remindersRunning = false;
@@ -115,6 +117,8 @@ async function runReminders() {
 }
 void runReminders();
 setInterval(() => void runReminders(), 60 * 60_000).unref();
+void recoverEmailOutbox().then(() => processEmailOutbox()).catch((e) => console.error("[mail] recovery failed", e));
+setInterval(() => void processEmailOutbox().catch((e) => console.error("[mail] outbox run failed", e)), 60_000).unref();
 // Seal activity entries written outside log() (seed data, one-off maintenance scripts).
 void sealPending().then((n) => n && console.log(`[audit] sealed ${n} activity entr${n === 1 ? "y" : "ies"} into the chain`)).catch((e) => console.error("[audit] sealing failed", e));
 // Resume queued or interrupted runs, reusing the outputs already committed for each tool.

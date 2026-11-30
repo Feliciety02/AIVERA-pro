@@ -21,6 +21,7 @@ import { ACTIVE_SCAN_ACTIVITY, AUTH_SCAN_ACTIVITY, TOOL_ACTIVITY, hasActivity, i
 import { findingKey, uniqueFindings } from "@/features/scanLifecycle";
 import { assertProjectAccess, assignNewFindings, createFixTask, projectLeads, promptReportWhenReviewed } from "../workflowRules.ts";
 import { can } from "@/lib/permissions";
+import { coverageFor, coversOriginalFinding } from "../scanCoverage.ts";
 
 export const router = Router();
 router.use(requireAuth);
@@ -119,6 +120,8 @@ export function assertAutomatedRunAllowed(target: Awaited<ReturnType<typeof auth
     fail(503, `${needIsolation.map((t) => TOOL_LABEL[t]).join(" and ")} can only scan a hosted website from an isolated scan network (firewall limited to the approved host). Run the scan with the HTTP security inspector only, or set AIVERA_SCAN_EGRESS_ISOLATED=true after setting up that network.`);
   if (!approvedScanHosts().has(new URL(target.url).hostname.replace(/^\[|\]$/g, "").toLowerCase())) fail(403, "The target host is not on the server administrator's live scan allowlist.");
   if (!urlHostInScope(target.url, target.scope.inScopeHosts)) fail(400, "The target host must be explicitly in scope.");
+  const pageScope = urlScopeVerdict(target.url, target);
+  if (!pageScope.ok) fail(400, `The website's address is outside its approved paths: ${pageScope.reason}. Update the website scope before scanning.`);
   if (config.tools.some((tool) => !LIVE_TOOLS.includes(tool as LiveTool))) fail(400, "Automated runs support Nmap, OWASP ZAP and the HTTP security inspector only.");
   for (const tool of config.tools as LiveTool[])
     if (!toolPermitted(tool, target.scope.allowedActivities)) fail(403, `The target's scope must allow "${TOOL_ACTIVITY[tool]}" to run ${TOOL_LABEL[tool]}.`);
@@ -195,6 +198,7 @@ async function executeAutomatedScan(id: string) {
   try {
     const selected = config.tools as LiveTool[];
     let findings = await prisma.finding.count({ where: { scanId: id } });
+    let skipped = 0;
     for (const [index, tool] of selected.entries()) {
       if (await prisma.scanResult.count({ where: { scanId: id, tool } })) continue;
       const target = await authorizedTarget(row.targetId);
@@ -208,6 +212,7 @@ async function executeAutomatedScan(id: string) {
       // The tool runs in a separate worker process without database access or server secrets.
       const auth = credential ? { headerName: credential.headerName, value: openSecret(credential.valueEnc) } : undefined;
       const out = await runToolInWorker(tool, target, config, { auth });
+      const coverage = coverageFor(tool, target, out);
       const project = await prisma.project.findUniqueOrThrow({ where: { id: row.projectId } });
       const part = `${id}-${tool}`;
       const real = <T extends { dataOrigin: string }>(items: T[]) => items.map((item) => ({ ...item, dataOrigin: "real" as const }));
@@ -215,16 +220,18 @@ async function executeAutomatedScan(id: string) {
       const bundle = buildImport(out.parsed, target, {
         scanId: part, scanCode: row.code, findingStartIndex: await nextFindingIndex(), createdBy: row.createdBy,
         assessorId: project.ownerId, now: new Date().toISOString(), raw: out.raw, fileName: `automated-${tool}`,
+        selectedCategories: config.categories,
       });
       const saved = await persistBundle({
         scan: bundle.scan,
-        results: [{ ...bundle.result, scanId: id, dataOrigin: "real", summary: bundle.result.summary.replace(/^Imported /, "Automated ") }],
+        results: [{ ...bundle.result, scanId: id, dataOrigin: "real", coverage, summary: bundle.result.summary.replace(/^Imported /, "Automated ") }],
         hosts: real(bundle.hosts).map((h) => ({ ...h, scanId: id })), ports: real(bundle.ports), dns: [], endpoints: real(bundle.endpoints),
         findings: real(bundle.findings).map((f) => ({ ...f, scanId: id })), evidence: real(bundle.evidence),
       }, false);
       return { bundle, saved };
       });
       findings += saved.newFindings;
+      skipped += bundle.skipped.length;
       const seen = new Set(bundle.findings.map(findingKey));
       const prior = await prisma.finding.findMany({ where: { targetId: target.id, sourceTool: tool, verificationStatus: "confirmed", category: { in: config.categories } } });
       const priorScans = await prisma.scan.findMany({ where: { id: { in: prior.map((f) => f.scanId).filter((scanId): scanId is string => !!scanId) } }, select: { id: true, config: true, dataOrigin: true } });
@@ -234,6 +241,7 @@ async function executeAutomatedScan(id: string) {
         const origin = old.scanId ? comparable.get(old.scanId) : null;
         const oldConfig = origin?.config as unknown as ScanConfig | undefined;
         if (origin?.dataOrigin !== "real" || !oldConfig || oldConfig.authenticated !== config.authenticated || (tool === "owasp_zap" && oldConfig.profile !== config.profile)) continue;
+        if (!coversOriginalFinding(old, coverage, tool)) continue;
         // A change in approved scope is not evidence that an issue disappeared.
         if (old.affectedAsset.includes("://") && !urlScopeVerdict(old.affectedAsset, target).ok) continue;
         const observed = seen.has(findingKey(old));
@@ -252,11 +260,14 @@ async function executeAutomatedScan(id: string) {
       await prisma.scan.update({ where: { id }, data: { stage: "Generating advisory AI analysis", progress: 90 } });
       aiMissed = await analyzeAutomatedScan(id, row.createdBy);
     }
-    await prisma.scan.update({ where: { id }, data: { status: "completed", progress: 100, stage: "Awaiting assessor verification", completedAt: new Date() } });
+    const finishStage = findings ? "Awaiting assessor verification" : skipped ? "Review skipped observations" : "No new findings to review";
+    await prisma.scan.update({ where: { id }, data: { status: "completed", progress: 100, stage: finishStage, completedAt: new Date() } });
     const aiNote = aiMissed ? ` AI notes could not be written for ${aiMissed} item${aiMissed === 1 ? "" : "s"}; you can ask again from the finding.` : "";
     await scanNotice(id, findings
       ? { title: "Scan finished", message: `${row.code} on ${await targetName(row.targetId)}: ${findings} new finding${findings === 1 ? "" : "s"} to review.${aiNote}`, tone: "info" }
-      : { title: "Scan finished, nothing new", message: `${row.code} on ${await targetName(row.targetId)} found no new issues.${aiNote}`, tone: "success" });
+      : skipped
+        ? { title: "Scan finished with skipped observations", message: `${row.code} on ${await targetName(row.targetId)} saved no new findings; ${skipped} tool observation${skipped === 1 ? " was" : "s were"} excluded by scope. Review the website's allowed paths and categories.${aiNote}`, tone: "warning" }
+        : { title: "Scan finished, nothing new", message: `${row.code} on ${await targetName(row.targetId)} found no new issues in the checks that completed.${aiNote}`, tone: "success" });
   } catch (e) {
     const message = (e as Error).message.slice(0, 500);
     const stopped = message.startsWith("Stopped: ");

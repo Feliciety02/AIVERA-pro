@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { SuggestionSelect } from "@/components/forms/choices";
 import { Checkbox } from "@/components/ui/misc";
 import { useDataStore } from "@/stores/dataStore";
 import { VERIFICATION_STATUS } from "@/lib/constants";
@@ -117,7 +118,6 @@ export function VerificationDialog({ finding, status, open, onOpenChange, onSave
               {editing ? (
                 <div className="mt-2 space-y-2">
                   <Textarea id="v-notes" aria-label="Verification notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
-                  <Textarea id="v-reason" aria-label="Decision reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
                 </div>
               ) : (
                 <p className="mt-1.5 text-sm leading-relaxed">{composedNotes || <span className="text-muted-foreground">No notes yet.</span>}</p>
@@ -139,18 +139,10 @@ export function VerificationDialog({ finding, status, open, onOpenChange, onSave
               </div>
             )}
 
-            {!editing && suggestion && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium">Reason</p>
-                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Reason">
-                  {reasons.map((c) => (
-                    <button key={c} type="button" role="radio" aria-checked={reason === c} onClick={() => setReason(c)} className={chip(reason === c)}>
-                      {c}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="space-y-2">
+              {suggestion && <SuggestionSelect label="Suggested reason" options={reasons} value={reason} onPick={setReason} />}
+              <Textarea id="v-reason" aria-label="Decision reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Write a reason or choose a suggestion" />
+            </div>
 
             {(needsEvidence || status === "needs_review") && (
               <label htmlFor="v-reviewed" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">

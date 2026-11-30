@@ -1,4 +1,6 @@
+import * as React from "react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 /**
@@ -75,16 +77,25 @@ export function DateShortcuts({ id, value, onChange, disabled }: { id: string; v
   );
 }
 
-/** Ready-made sentences under a note box. Clicking one fills the box; the person can still edit it. */
-export function NoteChips({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
+/** Compact suggestions for longer text. Picking one fills a separate, editable field. */
+export function SuggestionSelect({ label, options, value, onPick }: { label: string; options: string[]; value: string; onPick: (v: string) => void }) {
+  const id = React.useId();
   if (!options.length) return null;
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label="Ready-made notes">
-      {options.map((o) => (
-        <button key={o} type="button" onClick={() => onPick(o)} className={chipClass(value === o)}>
-          {o}
-        </button>
-      ))}
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="text-xs font-medium">{label}</label>
+      <Select value={options.includes(value) ? value : ""} onValueChange={onPick}>
+        <SelectTrigger id={id} className="min-h-10">
+          <SelectValue placeholder="Choose a suggestion" />
+        </SelectTrigger>
+        <SelectContent className="max-w-[calc(100vw-2rem)]">
+          {options.map((option) => (
+            <SelectItem key={option} value={option} className="whitespace-normal break-words py-2 leading-snug">
+              {option}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }

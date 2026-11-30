@@ -1,7 +1,7 @@
 import type { ActivityType, EntityType, Notification } from "@/types";
 import { newId, prisma } from "./db.ts";
 import { sealPending } from "./auditChain.ts";
-import { sendUrgentEmail } from "./mail.ts";
+import { emailConfigured, processEmailOutbox, urgentEmail } from "./mail.ts";
 
 /**
  * Appends an activity log entry and seals it into the tamper-evident chain.
@@ -25,6 +25,15 @@ export async function notify(n: Omit<Notification, "id" | "createdAt" | "read" |
   }
   const base = { title: n.title, message: n.message, tone: n.tone, link: n.link ?? null, createdAt: new Date(), read: false };
   if (!recipients) return void (await prisma.notification.create({ data: { id: newId("ntf"), ...base } }));
-  for (const userId of [...new Set(recipients)]) await prisma.notification.create({ data: { id: newId("ntf"), userId, ...base } });
-  void sendUrgentEmail(n.title, n.message, n.link, recipients).catch((e) => console.error("[mail] urgent delivery failed", e));
+  const queueEmail = urgentEmail(n.title) && emailConfigured();
+  await prisma.$transaction(async (tx) => {
+    for (const userId of [...new Set(recipients)]) {
+      const id = newId("ntf");
+      await tx.notification.create({ data: { id, userId, ...base } });
+      if (queueEmail) await tx.emailDelivery.create({ data: {
+        notificationId: id, userId, title: n.title, message: n.message, link: n.link ?? null, nextAttemptAt: new Date(),
+      } });
+    }
+  });
+  if (queueEmail) void processEmailOutbox().catch((e) => console.error("[mail] outbox run failed", e));
 }

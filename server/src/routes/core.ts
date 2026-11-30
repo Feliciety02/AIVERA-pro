@@ -99,6 +99,44 @@ router.get("/integrations/check", requirePermission("manage_integrations"), asyn
 
 router.get("/integrations/gate", requirePermission("manage_integrations"), (_req, res) => res.json(scanGate()));
 
+/** Small, role-filtered snapshot for the browser's frequent progress checks. */
+router.get("/live", async (req, res) => {
+  const user = me(req);
+  const visible = await visibleProjectIds(user);
+  const developer = !can(user.role, "verify_findings") && can(user.role, "work_remediation");
+  const [activeScans, activeTasks, notifications] = await Promise.all([
+    developer ? Promise.resolve([]) : prisma.scan.findMany({ where: { status: { in: ["queued", "running"] }, ...(visible === null ? {} : { projectId: { in: [...visible] } }) }, select: { id: true, status: true, progress: true, stage: true } }),
+    prisma.remediationTask.findMany({ where: { status: "awaiting_retest", autoRetestStatus: { in: ["queued", "running"] } }, select: { id: true, findingId: true, ownerId: true } }),
+    prisma.notification.findMany({ where: { OR: [{ userId: null }, { userId: user.id }] }, orderBy: { createdAt: "desc" }, take: 100 }),
+  ]);
+  const findingProjects = await prisma.finding.findMany({ where: { id: { in: activeTasks.map((t) => t.findingId) } }, select: { id: true, projectId: true } });
+  const projectByFinding = new Map(findingProjects.map((f) => [f.id, f.projectId]));
+  const activeRetests = activeTasks.filter((t) => (visible === null || visible.has(projectByFinding.get(t.findingId) ?? "")) && (!developer || t.ownerId === user.id)).map((t) => t.id);
+  const deliveries = await prisma.emailDelivery.findMany({ where: { notificationId: { in: notifications.map((n) => n.id) } }, select: { notificationId: true, status: true } });
+  const emailStatus = new Map(deliveries.map((d) => [d.notificationId, d.status]));
+  res.json({ activeScans, activeRetests, notifications: notifications.map((n) => ({ ...M.toNotification(n), emailStatus: emailStatus.get(n.id) })) });
+});
+
+/** Older audit entries load on demand instead of riding along with every refresh. */
+router.get("/activity/page", requirePermission("view_activity"), async (req, res) => {
+  const query = parse(z.object({ cursor: z.string().optional(), limit: z.coerce.number().int().min(1).max(100).default(50),
+    type: z.string().optional(), userId: z.string().optional(), entity: z.string().optional(), q: z.string().trim().max(100).optional(),
+    from: z.iso.date().optional(), to: z.iso.date().optional() }), req.query);
+  const until = query.to ? new Date(`${query.to}T00:00:00.000Z`) : undefined;
+  if (until) until.setUTCDate(until.getUTCDate() + 1);
+  const where: Prisma.ActivityLogWhereInput = {
+    ...(query.type ? { type: query.type } : {}), ...(query.userId ? { userId: query.userId } : {}),
+    ...(query.entity ? { entityType: query.entity } : {}),
+    ...(query.from || until ? { timestamp: { ...(query.from ? { gte: new Date(`${query.from}T00:00:00.000Z`) } : {}), ...(until ? { lt: until } : {}) } } : {}),
+    ...(query.q ? { OR: [{ description: { contains: query.q } }, { entityLabel: { contains: query.q } }] } : {}),
+  };
+  const rows = await prisma.activityLog.findMany({ where, orderBy: [{ timestamp: "desc" }, { id: "desc" }], take: query.limit + 1,
+    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}) });
+  const more = rows.length > query.limit;
+  const page = rows.slice(0, query.limit);
+  res.json({ items: page.map(M.toActivity), nextCursor: more ? page.at(-1)?.id : null });
+});
+
 /* ------------------------------- Bootstrap -------------------------------- */
 /** Everything the SPA needs, filtered by role. The SPA keeps it as a read cache. */
 router.get("/bootstrap", async (req, res) => {
@@ -111,7 +149,7 @@ router.get("/bootstrap", async (req, res) => {
       prisma.host.findMany(), prisma.port.findMany(), prisma.dnsRecord.findMany(), prisma.endpoint.findMany(), prisma.reconRun.findMany({ orderBy: { ranAt: "desc" } }),
       prisma.finding.findMany({ orderBy: { discoveredAt: "desc" } }), prisma.evidence.findMany(), prisma.verification.findMany({ orderBy: { decidedAt: "desc" } }),
       prisma.aIAnalysis.findMany({ orderBy: { generatedAt: "desc" } }), prisma.risk.findMany(), prisma.remediationTask.findMany({ include: { history: true }, orderBy: { createdAt: "desc" } }),
-      prisma.report.findMany({ orderBy: { createdAt: "desc" } }), prisma.activityLog.findMany({ orderBy: { timestamp: "desc" }, take: 500 }),
+      prisma.report.findMany({ orderBy: { createdAt: "desc" } }), prisma.activityLog.findMany({ orderBy: { timestamp: "desc" }, take: 100 }),
       prisma.notification.findMany({ where: { OR: [{ userId: null }, { userId: user.id }] }, orderBy: { createdAt: "desc" }, take: 100 }), prisma.integration.findMany(), prisma.appSetting.findUnique({ where: { id: "app" } }),
     ]);
   // Each person only receives the projects they work on (administrators see everything).
@@ -141,6 +179,8 @@ router.get("/bootstrap", async (req, res) => {
   const aiAnalyses = allAnalyses.filter((a) => inProject(a.projectId) && (!a.findingId || findingIds.has(a.findingId)));
   const risks = allRisks.filter((r) => findingIds.has(r.findingId));
   const reports = allReports.filter((r) => inProject(r.projectId) && (!viewerOnly || r.status === "final"));
+  const deliveries = await prisma.emailDelivery.findMany({ where: { notificationId: { in: notifications.map((n) => n.id) } }, select: { notificationId: true, status: true } });
+  const emailStatus = new Map(deliveries.map((d) => [d.notificationId, d.status]));
   res.json({
     me: M.toUser(user),
     users: users.map(M.toUser),
@@ -162,7 +202,7 @@ router.get("/bootstrap", async (req, res) => {
     remediation: remediation.map(M.toTask),
     reports: reports.map(M.toReport),
     activity: can(user.role, "view_activity") ? activity.map(M.toActivity) : [],
-    notifications: notifications.map(M.toNotification),
+    notifications: notifications.map((n) => ({ ...M.toNotification(n), emailStatus: emailStatus.get(n.id) })),
     integrations: await integrationsFor(integrations.map(M.toIntegration), allScanResults),
     settings: settings?.value as unknown as ApplicationSettings,
   });
@@ -488,10 +528,16 @@ router.patch("/assessments/:id/items/:itemId", requirePermission("verify_finding
 
 /* ---------------------------- Users & settings ---------------------------- */
 router.patch("/users/:id", requirePermission("manage_users"), async (req, res) => {
-  const b = parse(z.object({ role: z.enum(ROLE_ORDER as [UserRole, ...UserRole[]]).optional(), status: z.enum(["active", "suspended", "invited"]).optional(), title: z.string().max(120).optional(), assignedProjectIds: z.array(z.string()).optional() }), req.body);
+  const b = parse(z.object({ role: z.enum(ROLE_ORDER as [UserRole, ...UserRole[]]).optional(), status: z.enum(["active", "suspended", "invited"]).optional(), title: z.string().max(120).optional(), assignedProjectIds: z.array(z.string()).optional(),
+    email: z.email().trim().toLowerCase().max(200).optional(), currentPassword: z.string().optional() }), req.body);
   if (param(req) === me(req).id && (b.role || b.status)) fail(400, "You cannot change your own role or status.");
   const before = (await prisma.user.findUnique({ where: { id: param(req) } })) ?? fail(404, "User not found");
-  const u = await prisma.user.update({ where: { id: param(req) }, data: b });
+  if (b.email && b.email !== before.email) {
+    if (param(req) === me(req).id && !(await verifyPassword(b.currentPassword ?? "", before.passwordHash))) fail(403, "Enter your current password to change your email address.");
+    if (await prisma.user.findUnique({ where: { email: b.email } })) fail(409, "That email address is already used by another account.");
+  }
+  const { currentPassword: _password, ...updates } = b;
+  const u = await prisma.user.update({ where: { id: param(req) }, data: updates });
   if (b.status && b.status !== "active") await prisma.session.deleteMany({ where: { userId: u.id } });
   // Open work never gets stuck with someone who left or can no longer do it.
   const gone = u.status !== "active";

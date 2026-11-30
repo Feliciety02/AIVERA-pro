@@ -7,8 +7,35 @@ import { workerEnv } from "./workerClient.ts";
 import { inspectorAlerts } from "./inspector.ts";
 import { isLoopbackUrl, toolsNeedingIsolation } from "@/features/scanPermissions";
 import { open, seal } from "./secretBox.ts";
+import { pathMatches } from "@/features/simulation/generator";
+import { urlScopeVerdict } from "@/features/imports/parsers";
+import { buildImport } from "@/features/imports/buildImport";
+import type { ProjectTarget } from "@/types";
 
 const target = (url: string) => ({ url, scope: { allowedPaths: ["/"], excludedPaths: [] } }) as unknown as Target;
+
+test("an approved /login/* scope includes the /login page but not sibling paths", () => {
+  assert.equal(pathMatches("/login/*", "/login"), true);
+  assert.equal(pathMatches("/login/*", "/login/reset"), true);
+  assert.equal(pathMatches("/login/*", "/login-other"), false);
+  const scoped = { id: "target", projectId: "project", url: "http://127.0.0.1:8000/login", scope: {
+    inScopeHosts: ["127.0.0.1:8000"], allowedPaths: ["/login/*"], excludedPaths: [], allowedCategories: ["config_https"],
+  } } as unknown as ProjectTarget;
+  assert.deepEqual(urlScopeVerdict(scoped.url, scoped), { ok: true });
+  assert.equal(urlScopeVerdict("http://127.0.0.1:8000/login-other", scoped).ok, false);
+  const alerts = inspectorAlerts(scoped, { request: "GET http://127.0.0.1:8000/login", status: 200,
+    headers: {}, setCookies: [], legacyTls: [], errors: [] });
+  const bundle = buildImport({ format: "aivera_inspector", hosts: [], alerts, warnings: [] }, scoped, {
+    scanId: "scan", scanCode: "SCN-TEST", findingStartIndex: 1, createdBy: "user", assessorId: "user", now: new Date().toISOString(), raw: "{}", fileName: "inspector",
+  });
+  assert.equal(bundle.findings.length, 3);
+  assert.equal(bundle.skipped.length, 0);
+  const unselected = buildImport({ format: "aivera_inspector", hosts: [], alerts, warnings: [] }, scoped, {
+    scanId: "scan-2", scanCode: "SCN-TEST", findingStartIndex: 1, createdBy: "user", assessorId: "user", now: new Date().toISOString(), raw: "{}", fileName: "inspector", selectedCategories: ["session"],
+  });
+  assert.equal(unselected.findings.length, 0);
+  assert.equal(unselected.skipped.length, 3);
+});
 
 test("signed-in plan adds the session header and never follows logout links", () => {
   const plan = zapPlan(target("http://127.0.0.1:8000"), 10, 1, "/zap/wrk", { auth: { headerName: "Cookie", value: "laravel_session=abc" } });

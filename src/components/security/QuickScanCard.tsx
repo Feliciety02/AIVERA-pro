@@ -67,7 +67,7 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
   else if (!authorized) blocker = { text: "The owner's permission for this website isn't confirmed yet." };
   else if (!target.projectId) blocker = { text: "Add this website to a project first (see the box above)." };
   else if (activeCount) blocker = { text: "A scan is already in progress for this website." };
-  else if (pendingCount) blocker = { text: `Review ${pendingCount} pending finding${pendingCount === 1 ? "" : "s"} before scanning again.`, fix: <Button size="sm" variant="outline" asChild><Link to={`/findings?target=${target.id}&status=unverified`}>Open review queue</Link></Button> };
+  else if (pendingCount) blocker = { text: `Review ${pendingCount} pending finding${pendingCount === 1 ? "" : "s"} before starting another full scan.`, fix: <Button size="sm" variant="outline" asChild><Link to={`/findings?target=${target.id}&status=unverified`}>Open review queue</Link></Button> };
   else if (!IS_API) blocker = null; // demo: a practice scan is one click away below
   else if (!liveAvailable) blocker = { text: "Live scanning is turned off on the AIVERA server. An administrator can turn it on in server/.env." };
 
@@ -141,7 +141,7 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
           </Button>
           {IS_API ? (
             <Button className="rounded-full" disabled={!!blocker || starting} onClick={() => setConfirmOpen(true)}>
-              {starting ? <Loader2 className="animate-spin" /> : <ScanLine />} {lastScan ? "Scan again" : "Scan this website"}
+              {starting ? <Loader2 className="animate-spin" /> : <ScanLine />} {lastScan ? "Run full scan again" : "Scan this website"}
             </Button>
           ) : (
             <Button className="rounded-full" disabled={!!blocker || starting} onClick={practice}>

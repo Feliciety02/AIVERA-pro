@@ -9,7 +9,7 @@ import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { AddButton, EditButton } from "@/components/shared/actions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
-import { NoteChips } from "@/components/forms/choices";
+import { SuggestionSelect } from "@/components/forms/choices";
 import { Progress } from "@/components/ui/misc";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -112,7 +112,11 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
       case "in_progress":
         return canWork ? `Make the change, then ${task.retestRequired ? "ask for a retest" : "send it for approval"}.` : `${ownerName} is working on it.`;
       case "awaiting_retest":
-        return canRetest ? "Check the website again and record the result." : `Waiting for ${retestBy} to retest.`;
+        return canRetest
+          ? task.autoRetestStatus === "completed"
+            ? "Review the new evidence, check the original issue on the website, then record the retest result."
+            : "Check the original issue on the website and record the retest result."
+          : `Waiting for ${retestBy} to retest.`;
       case "pending_approval":
         return canApprove ? "Check the work, then approve or send it back." : "Waiting for an administrator to approve.";
       case "resolved":
@@ -189,7 +193,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
                   : task.autoRetestNote ?? "This check needs a person to retest it."}
             </p>
             {task.autoRetestEvidenceId && finding && <Link className="mt-2 inline-block text-sm font-medium text-primary underline" to={`/findings/${finding.id}#${task.autoRetestEvidenceId}`}>Review new evidence</Link>}
-            {task.autoRetestStatus === "completed" && <p className="mt-2 text-xs text-muted-foreground">A tester makes the final decision below.</p>}
+            {task.autoRetestStatus === "completed" && <p className="mt-2 text-xs text-muted-foreground">This rechecks the original finding only, not the entire website. A tester makes the final decision below.</p>}
           </section>
         )}
 
@@ -257,8 +261,8 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
             <DialogTitle>{action?.kind === "status" ? action.title : `Retest: ${action?.kind === "retest" ? (action.result === "passed" ? "issue is gone" : "issue still there") : ""}`}</DialogTitle>
             <DialogDescription>{action?.kind === "status" ? action.description : "Say how you checked it, within the approved scope."}</DialogDescription>
           </DialogHeader>
-          <NoteChips options={noteOptions(action)} value={note} onPick={setNote} />
-          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Or write your own note" aria-label="Notes" />
+          <SuggestionSelect label="Suggested note" options={noteOptions(action)} value={note} onPick={setNote} />
+          <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Write a note or choose a suggestion" aria-label="Notes" />
           <DialogFooter>
             <Button variant="outline" onClick={() => setAction(null)} disabled={busy}>Cancel</Button>
             <Button

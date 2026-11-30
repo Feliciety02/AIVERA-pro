@@ -19,6 +19,7 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
   const env = { ...process.env, DATABASE_URL: dbUrl, SEED_DEMO_PASSWORD: PASSWORD, RUST_LOG: "trace",
     GEMINI_API_KEY: "", AI_FALLBACK_BASE_URL: "", AI_FALLBACK_MODEL: "",
     AI_FALLBACK_2_BASE_URL: "", AI_FALLBACK_2_MODEL: "", AI_FALLBACK_3_BASE_URL: "", AI_FALLBACK_3_MODEL: "",
+    AIVERA_SMTP_HOST: "", AIVERA_SMTP_USER: "", AIVERA_SMTP_PASSWORD: "", AIVERA_SMTP_FROM: "",
     AIVERA_LIVE_SCANS_ENABLED: "true",
     AIVERA_ALLOWED_SCAN_HOSTS: "127.0.0.1", AIVERA_TRUST_PROXY: "false", NODE_ENV: "development" };
   let api: ChildProcess | undefined;
@@ -78,6 +79,18 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
     const developer = await login("developer@aivera.local");
     assert.equal((await call("/projects", "POST", {}, developer)).status, 403);
     assert.equal((await call("/projects", "POST", {}, admin, "https://cross-site.example")).status, 403);
+    assert.equal((await call("/live")).status, 401);
+    assert.equal((await call("/activity/page", "GET", undefined, developer)).status, 403);
+    assert.equal((await call(`/users/${admin.id}`, "PATCH", { email: "lead@local.test", currentPassword: "wrong" }, admin)).status, 403);
+    assert.equal((await call(`/users/${admin.id}`, "PATCH", { email: "lead@local.test", currentPassword: PASSWORD }, admin)).status, 200);
+    const firstActivityPage = await call("/activity/page?limit=2", "GET", undefined, admin);
+    assert.equal(firstActivityPage.status, 200);
+    assert.equal(firstActivityPage.data.items.length, 2);
+    assert.ok(firstActivityPage.data.nextCursor);
+    const secondActivityPage = await call(`/activity/page?limit=2&cursor=${encodeURIComponent(firstActivityPage.data.nextCursor)}`, "GET", undefined, admin);
+    assert.equal(secondActivityPage.status, 200);
+    assert.ok(secondActivityPage.data.items.every((row: { id: string }) =>
+      !firstActivityPage.data.items.some((earlier: { id: string }) => earlier.id === row.id)));
 
     const now = new Date();
     const projectRes = await call("/projects", "POST", {
@@ -102,15 +115,40 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
     }, admin);
     assert.equal(targetRes.status, 201, JSON.stringify(targetRes.data));
     const targetId = targetRes.data.id as string;
+    const scanRequest = { name: "Real loopback inspector run", projectId, targetId,
+      config: { tools: ["http_inspector"], categories: ["session", "config_https", "info_disclosure"],
+        profile: "passive", timeLimitMinutes: 5, requestsPerSecond: 1, maxConcurrency: 1,
+        outputFormat: "json", respectExclusions: true, scopeConfirmed: true, authenticated: false } };
+    assert.equal((await call(`/targets/${targetId}`, "PATCH", { authorizationStatus: "pending" }, admin)).status, 200);
+    assert.equal((await call(`/targets/${targetId}`, "PATCH", { authorizationStatus: "authorized" }, assessor)).status, 403);
+    assert.equal((await call("/scans/automated", "POST", scanRequest, assessor)).status, 403);
+    assert.equal((await call(`/targets/${targetId}`, "PATCH", { authorizationStatus: "authorized" }, admin)).status, 200);
+    const originalScope = targetRes.data.scope;
+    assert.equal((await call(`/targets/${targetId}/scope`, "PUT", { ...originalScope, allowedPaths: ["/other/*"] }, admin)).status, 200);
+    assert.equal((await call("/scans/automated", "POST", scanRequest, assessor)).status, 400);
+    assert.equal((await call(`/targets/${targetId}/scope`, "PUT", originalScope, admin)).status, 200);
+    assert.equal((await call("/scans/automated", "POST", scanRequest, developer)).status, 403);
+    // A newly approved tester still cannot see or scan a project they are not assigned to.
+    const signup = await call("/auth/register", "POST", { name: "Outside tester", email: "outside@local.test", password: PASSWORD });
+    assert.equal(signup.status, 201);
+    assert.equal((await call("/auth/login", "POST", { email: "outside@local.test", password: PASSWORD })).status, 403);
+    const outsideId = ((await call("/bootstrap", "GET", undefined, admin)).data.users as Array<{ id: string; email: string }>).find((u) => u.email === "outside@local.test")?.id;
+    assert.ok(outsideId);
+    assert.equal((await call(`/users/${outsideId}`, "PATCH", { status: "active", role: "assessor" }, developer)).status, 403);
+    assert.equal((await call(`/users/${outsideId}`, "PATCH", { status: "active", role: "assessor" }, admin)).status, 200);
+    const outsiderLogin = await call("/auth/login", "POST", { email: "outside@local.test", password: PASSWORD });
+    assert.equal(outsiderLogin.status, 200);
+    const outsider = { cookie: outsiderLogin.cookie, id: outsideId };
+    assert.equal((await call(`/users/${outsideId}`, "PATCH", { email: "outside.changed@local.test" }, outsider)).status, 403);
+    assert.equal((await call(`/users/${outsideId}`, "PATCH", { email: "outside.changed@local.test" }, admin)).status, 200);
+    assert.ok(!((await call("/bootstrap", "GET", undefined, outsider)).data.projects as Array<{ id: string }>).some((p) => p.id === projectId));
+    assert.equal((await call("/scans/automated", "POST", scanRequest, outsider)).status, 403);
     // A developer sees no scans, only the fixes assigned to them.
     const developerData = await call("/bootstrap", "GET", undefined, developer);
     assert.equal((developerData.data.scans as unknown[]).length, 0);
+    assert.deepEqual((await call("/live", "GET", undefined, developer)).data.activeScans, []);
 
-    const scanRes = await call("/scans/automated", "POST", { name: "Real loopback inspector run", projectId, targetId,
-      config: { tools: ["http_inspector"], categories: ["session", "config_https", "info_disclosure"],
-        profile: "passive", timeLimitMinutes: 5, requestsPerSecond: 1, maxConcurrency: 1,
-        outputFormat: "json", respectExclusions: true, scopeConfirmed: true, authenticated: false },
-    }, assessor);
+    const scanRes = await call("/scans/automated", "POST", scanRequest, assessor);
     assert.equal(scanRes.status, 202, JSON.stringify(scanRes.data));
     const scanId = scanRes.data.id as string;
     let state: Record<string, any> = {};
@@ -124,6 +162,8 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
     assert.equal(scan?.status, "completed", `${JSON.stringify(scan)}\n${apiOutput.slice(-1500)}`);
     const result = (state.scanResults as Array<Record<string, any>>).find((r) => r.scanId === scanId);
     assert.ok(result);
+    assert.equal(result.coverage?.partial, false);
+    assert.ok(result.coverage?.checkedUrls.includes(targetUrl));
     assert.equal((result.rawOutput as string).includes("LOCAL_TEST_VALUE"), false);
     const finding = (state.findings as Array<Record<string, any>>).find((f) => f.scanId === scanId && String(f.title).startsWith('Cookie "session_id"'));
     assert.ok(finding, "Expected a medium-severity cookie observation");

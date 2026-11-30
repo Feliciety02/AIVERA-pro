@@ -131,7 +131,7 @@ All use the `SEED_DEMO_PASSWORD` from `server/.env`. New people can sign up from
 
 Each person's waiting work is on the **My work** page, with a count in the menu.
 
-> `db:seed` **replaces** the data in the database, so it refuses to run on a database that already has data. `npm run db:seed -- --force` saves a backup to `server/prisma/backups/` first, then replaces everything (see [section 10](#10-data-backups-reset-audit-log)).
+> `db:seed` **replaces** the data in the database, so it refuses to run on a database that already has data. `npm run db:seed -- --force` makes a verified backup beside the configured database first, then replaces everything (see [section 10](#10-data-backups-reset-audit-log)).
 
 ### 3.4 Start AIVERA
 
@@ -193,7 +193,8 @@ Restart the API after changing this file.
 | `NODE_ENV` | `development` | `production` makes the API also serve the built web app. |
 | `SESSION_TTL_HOURS` | `8` | How long a sign-in lasts. |
 | `SEED_DEMO_PASSWORD` | example value | Password for the seeded accounts. Change it before sharing the app. |
-| `AIVERA_APP_URL` | `http://localhost:5173` | Only used for the help page shown when someone opens the API port in a browser. |
+| `AIVERA_APP_URL` | unset | Address recipients can open from an urgent email. This computer uses `http://127.0.0.1:4000`. When unset, email still sends without an app link. |
+| `AIVERA_BIND_HOST` | `127.0.0.1` | Keeps the API and built website on this computer. A shared HTTPS deployment can set a different bind address behind a trusted reverse proxy. |
 
 ### AI
 
@@ -355,20 +356,19 @@ npm audit                # known vulnerabilities in packages
 ```
 
 All five should finish without errors.
+The role and authorization cases covered by these tests are listed in [Security regression checklist](SECURITY-REGRESSION.md).
 
 ---
 
 ## 10. Data: backups, reset, audit log
 
-**Stop the API and back up** before anything that changes the database (schema changes, `db:seed`, `db:dedupe -- --apply`). The commands below use the default path; use the `DATABASE_URL` path in `server/.env` if you moved the database:
+**Back up** before anything that changes the database (schema changes, `db:seed`, `db:dedupe -- --apply`). This command reads `DATABASE_URL`, makes a live SQLite snapshot under a `backups` folder beside the configured database, restores a temporary copy, and checks SQLite integrity and the audit chain:
 
 ```powershell
-New-Item -ItemType Directory -Force server\prisma\backups | Out-Null
-copy server\prisma\dev.db server\prisma\backups\dev-backup.db
-copy server\prisma\dev.db.audit-anchor.json server\prisma\backups\dev-backup.db.audit-anchor.json
+npm run db:backup
 ```
 
-`server/prisma/backups/` is git-ignored. To restore, stop the API and copy the backup back over `dev.db`.
+For this installation, backups are in `C:\Users\feann\AppData\Local\AIVERA\backups`. The command keeps at least seven backups and removes copies older than 30 days. Back up `server/.env` separately in a secure place: its audit key is needed to verify the restored log. To restore, stop the API, copy the chosen `.db` and matching `.audit-anchor.json` beside it to the path in `DATABASE_URL`, then start the API and check Activity → Log integrity. The backup command tests restoration without replacing the live database.
 
 **Reset to the starting data** (deletes everything else; a backup is saved first):
 
@@ -404,7 +404,7 @@ npm run db:dedupe -- --apply   # apply (back up first)
 
 **Move a live database out of OneDrive:** stop the API, move the SQLite file and its `.audit-anchor.json` companion to a folder under local app data, then set `DATABASE_URL` to its absolute `file:` path in `server/.env`. Run `npm run db:migrate` and restart the API. Check `/api/health` and Activity → Log integrity before removing any old backup.
 
-**Urgent email:** set `AIVERA_SMTP_HOST`, `AIVERA_SMTP_PORT`, `AIVERA_SMTP_USER`, `AIVERA_SMTP_PASSWORD`, and `AIVERA_SMTP_FROM` in `server/.env`. Also set `AIVERA_APP_URL` to an address recipients can open. With SMTP configured, only critical sign-off, overdue fix, and new account approval notices are emailed. Other notices remain inside AIVERA.
+**Urgent email:** set `AIVERA_SMTP_HOST`, `AIVERA_SMTP_PORT`, `AIVERA_SMTP_USER`, `AIVERA_SMTP_PASSWORD`, and `AIVERA_SMTP_FROM` in `server/.env`. Set `AIVERA_APP_URL` to an address recipients can open if the message should include a link. On **Users**, replace seeded `@aivera.local` addresses with real inboxes; changing your own email requires your current password and changes your sign-in email. Only critical sign-off, overdue fix, and new account approval notices are emailed. Each urgent notice has a saved delivery status in the notification panel; failed sends retry after 1, 5, 15, 60, and 240 minutes, then stop after six attempts. Other notices remain inside AIVERA.
 
 ---
 
@@ -418,6 +418,8 @@ $env:NODE_ENV="production"; npm run server:start
 ```
 
 Then open http://localhost:4000. Before sharing it with anyone: set a strong `SEED_DEMO_PASSWORD`, change the seeded accounts' passwords, serve it over HTTPS, and keep `AIVERA_LIVE_SCANS_ENABLED=false` unless the machine is a dedicated, authorized assessment host.
+
+**Windows background tasks:** after `npm run build:api` and `npm run db:migrate`, run `powershell -ExecutionPolicy Bypass -File scripts/register-windows-tasks.ps1` once. Task Scheduler starts the production API and built website when you sign in, checks its health and restarts it if it stops responding. A second task runs `npm run db:backup` daily at 02:00 local time. On this computer, Windows denied a task that runs while signed out, so both tasks require this account to be signed in; they do not need an open terminal. The API log is beside the database in `logs`. Open `http://127.0.0.1:4000`, and use Task Scheduler to view or stop the tasks. For use from other devices, configure HTTPS hosting and change both the bind host and `AIVERA_APP_URL`.
 
 ---
 
@@ -456,7 +458,7 @@ src/                      React web app
 server/
   .env.example            Settings template (copy to server/.env)
   prisma/schema.prisma    Database tables
-  prisma/dev.db           The SQLite database (git-ignored)
+  prisma/dev.db           Default SQLite path; this installation uses Local AppData instead
   src/index.ts            API entry point
   src/routes/             API routes (core, security/scans, workflow, signed-in sessions)
   src/automatedAssessment.ts  Nmap and ZAP adapters

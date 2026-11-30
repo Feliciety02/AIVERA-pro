@@ -8,6 +8,7 @@ import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { Collapsible } from "@/components/shared/DetailLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -20,7 +21,7 @@ import { useCurrentUser, useDocumentTitle, useInitialLoading } from "@/hooks";
 import { ROLE_META } from "@/lib/constants";
 import { can, PERMISSION_LABELS, permissionsFor, ROLE_ORDER, type Permission } from "@/lib/permissions";
 import { formatDate, formatRelative } from "@/lib/format";
-import { userService } from "@/services";
+import { IS_API, userService } from "@/services";
 import type { AccountStatus, User, UserRole } from "@/types";
 
 const ROLES: UserRole[] = ROLE_ORDER;
@@ -31,6 +32,8 @@ function UserEditor({ user, onClose, isSelf }: { user: User; onClose: () => void
   const activity = useDataStore((s) => s.activity);
   const [role, setRole] = React.useState(user.role);
   const [status, setStatus] = React.useState(user.status);
+  const [email, setEmail] = React.useState(user.email);
+  const [currentPassword, setCurrentPassword] = React.useState("");
   const [assigned, setAssigned] = React.useState(user.assignedProjectIds);
   const mine = activity.filter((a) => a.userId === user.id);
   return (
@@ -43,6 +46,15 @@ function UserEditor({ user, onClose, isSelf }: { user: User; onClose: () => void
           <KeyValue label="Created">{formatDate(user.createdAt)}</KeyValue>
           <KeyValue label="Last active">{formatRelative(user.lastActiveAt)}</KeyValue>
         </dl>
+        <div className="space-y-1.5">
+          <label htmlFor="user-email" className="text-xs font-medium">Email for sign-in and urgent notices</label>
+          <Input id="user-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          {isSelf && IS_API && email.trim().toLowerCase() !== user.email && <>
+            <label htmlFor="user-password" className="block text-xs font-medium">Current password</label>
+            <Input id="user-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+          </>}
+          <p className="text-[11px] text-muted-foreground">Use an inbox you can open. Changing this address also changes the sign-in email.</p>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <p className="text-xs font-medium">Role</p>
@@ -77,7 +89,8 @@ function UserEditor({ user, onClose, isSelf }: { user: User; onClose: () => void
         <Button variant="outline" onClick={onClose}>Cancel</Button>
         <Button
           onClick={async () => {
-            await userService.update(user.id, { role, status, assignedProjectIds: assigned });
+            await userService.update(user.id, { ...(isSelf ? {} : { role, status }), email: email.trim().toLowerCase(),
+              ...(isSelf && email.trim().toLowerCase() !== user.email ? { currentPassword } : {}), assignedProjectIds: assigned });
             toast.success(`Updated ${user.name}`, { description: status !== "active" || role !== user.role ? "Any open work they can no longer do was handed to someone else on the project." : undefined });
             onClose();
           }}

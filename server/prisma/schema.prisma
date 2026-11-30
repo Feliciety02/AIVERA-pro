@@ -164,6 +164,7 @@ model ScanResult {
   rawOutput  String
   recordedAt DateTime
   dataOrigin String
+  coverage   Json?
 
   @@index([scanId])
 }
@@ -428,6 +429,24 @@ model Notification {
   createdAt DateTime
   read      Boolean
   link      String?
+}
+
+/// Durable delivery record for urgent notifications. The in-app notice remains the source of truth.
+model EmailDelivery {
+  notificationId String   @id
+  userId         String
+  title          String
+  message        String
+  link           String?
+  status         String   @default("queued")
+  attempts       Int      @default(0)
+  nextAttemptAt  DateTime
+  sentAt         DateTime?
+  lastError      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
 }
 
 model Integration {

@@ -56,6 +56,7 @@ export const toScan = (s: P.Scan): T.Scan => ({
 
 export const toScanResult = (r: P.ScanResult): T.ScanResult => ({
   id: r.id, scanId: r.scanId, tool: r.tool as T.ScanTool, summary: r.summary, itemsFound: r.itemsFound, rawOutput: r.rawOutput, recordedAt: req(r.recordedAt), dataOrigin: r.dataOrigin as T.DataOrigin,
+  coverage: r.coverage as T.ScanResult["coverage"] ?? undefined,
 });
 
 export const toHost = (h: P.Host): T.Host => ({

@@ -20,7 +20,7 @@ import { CATEGORY_BY_ID, DATA_ORIGIN, SCAN_PROFILES, SCAN_STATUS, TOOL_META } fr
 import { formatDateTime } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { IS_API, scanService } from "@/services";
-import { refresh } from "@/services/api/sync";
+import { urlScopeVerdict } from "@/features/imports/parsers";
 
 export default function ScanDetailPage() {
   const { scanId } = useParams();
@@ -30,12 +30,6 @@ export default function ScanDetailPage() {
   useDocumentTitle(scan?.code ?? "Scan");
   const { results, findings } = useDataStore(useShallow((s) => ({ results: s.scanResults, findings: s.findings })));
   const [cancelOpen, setCancelOpen] = React.useState(false);
-  React.useEffect(() => {
-    if (!IS_API || !scan || (scan.status !== "queued" && scan.status !== "running")) return;
-    const timer = setInterval(() => { void refresh().catch(() => undefined); }, 3000);
-    return () => clearInterval(timer);
-  }, [scan?.id, scan?.status]);
-
   if (!scan)
     return (
       <ContentContainer>
@@ -47,6 +41,10 @@ export default function ScanDetailPage() {
   const scanResults = results.filter((r) => r.scanId === scan.id);
   const scanFindings = findings.filter((f) => f.scanId === scan.id);
   const running = scan.status === "running" || scan.status === "queued";
+  const skippedCount = scanResults.reduce((sum, result) => sum + Number(/(\d+) item\(s\) skipped by scope/.exec(result.summary)?.[1] ?? 0), 0);
+  const pageScope = target ? urlScopeVerdict(target.url, target) : null;
+  const displayScan = scan.status === "completed" && !scanFindings.length && scan.stage === "Awaiting assessor verification"
+    ? { ...scan, stage: skippedCount ? "Review skipped observations" : "No findings to review" } : scan;
 
   const canDemo = scan.dataOrigin === "simulated" && can(user?.role, "run_demo_scans");
 
@@ -75,7 +73,7 @@ export default function ScanDetailPage() {
         aside={
           <>
             <SidePanel tone="primary" title="Status">
-              <ScanProgress scan={scan} stages={false} />
+              <ScanProgress scan={displayScan} stages={false} />
               {scan.errorMessage && <p className="rounded-md border border-sev-critical/30 bg-sev-critical/5 px-3 py-2 text-xs text-sev-critical">{scan.errorMessage}</p>}
               <div className="space-y-2">
                 {scanFindings.length > 0 && (
@@ -140,7 +138,18 @@ export default function ScanDetailPage() {
               {scanFindings.length ? (
                 <div className="-mx-2 space-y-0.5">{scanFindings.map((f) => <FindingRow key={f.id} finding={f} target={target?.name} />)}</div>
               ) : (
-                <EmptyState compact title={running ? "Scan in progress…" : "No findings recorded"} description={running ? "Findings appear here when the scan completes." : undefined} />
+                <EmptyState compact
+                  title={running ? "Scan in progress…" : scan.status === "failed" ? "Scan did not finish" : skippedCount ? "No findings saved from these results" : "No new findings from these checks"}
+                  description={running ? "Findings appear here when the scan completes." : scan.status === "failed" ? "Review the error and tool output before trying again." : skippedCount
+                    ? <><span>{skippedCount} tool observation{skippedCount === 1 ? " was" : "s were"} excluded by the approved paths or categories. Raw output is kept below, but excluded observations are not findings.</span>
+                        {pageScope && !pageScope.ok && <span className="mt-1 block">{pageScope.reason}.</span>}
+                        <span className="mt-1 block">Review the scope, then run another scan. This scan will keep its original result.</span></>
+                    : `${scanResults.length} of ${scan.config.tools.length} checks returned output. No new issue was saved; this does not prove the whole website is free of vulnerabilities.`}
+                  action={!running && target && skippedCount > 0 && <div className="flex flex-wrap justify-center gap-2">
+                    <Button asChild variant="outline" size="sm"><Link to={`/targets/${target.id}`}>Review website scope</Link></Button>
+                    <Button asChild size="sm"><Link to={`/scans/new?target=${target.id}`}>Run another scan</Link></Button>
+                  </div>}
+                />
               )}
             </ContentCard>
 
@@ -154,6 +163,12 @@ export default function ScanDetailPage() {
                       <span className="text-xs text-muted-foreground">{formatDateTime(r.recordedAt)}</span>
                     </div>
                     <ResultStats summary={r.summary} itemsFound={r.itemsFound} />
+                    {r.coverage && <div className="mb-3 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                      <p className="font-medium text-foreground">What this check covered</p>
+                      <p>{r.coverage.note}</p>
+                      {r.coverage.checkedUrls.length > 0 && <p className="break-all">Pages: {r.coverage.checkedUrls.slice(0, 5).join(", ")}{r.coverage.checkedUrls.length > 5 ? ` and ${r.coverage.checkedUrls.length - 5} more` : ""}</p>}
+                      {r.coverage.checkedPorts.length > 0 && <p>TCP ports: {r.coverage.checkedPorts.join(", ")}</p>}
+                    </div>}
                     <CodeBlock label={`${TOOL_META[r.tool].label} output`}>{r.rawOutput}</CodeBlock>
                   </div>
                 ))}

@@ -82,6 +82,9 @@ export function NotificationPanel() {
                   <span className={cn("block text-xs", !n.read && "font-semibold")}>{n.title}</span>
                   <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{n.message}</span>
                   <span className="mt-1 block text-[10px] text-muted-foreground/70">{formatRelative(n.createdAt)}</span>
+                  {n.emailStatus && <span className="mt-1 block text-[10px] text-muted-foreground/70">
+                    {n.emailStatus === "sent" ? "Email sent" : n.emailStatus === "failed" ? "Email delivery failed" : n.emailStatus === "cancelled" ? "Email cancelled" : "Email queued for delivery"}
+                  </span>}
                 </span>
               </button>
               {n.title === "New account waiting for approval" && n.link?.startsWith("/users?approve=") && can(user?.role, "manage_users") && (() => {

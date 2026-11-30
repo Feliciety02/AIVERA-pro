@@ -208,6 +208,7 @@ export interface ScanResult {
   rawOutput: string;
   recordedAt: ISODate;
   dataOrigin: DataOrigin;
+  coverage?: { checkedUrls: string[]; checkedPorts: number[]; partial: boolean; note: string };
 }
 
 /* ----------------------------- Reconnaissance ---------------------------- */
@@ -551,6 +552,7 @@ export interface Notification {
   createdAt: ISODate;
   read: boolean;
   link?: string;
+  emailStatus?: "queued" | "sending" | "retry" | "sent" | "failed" | "cancelled";
 }
 
 /* ------------------------------ Integrations ----------------------------- */

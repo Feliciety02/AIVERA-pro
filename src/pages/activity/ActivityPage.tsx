@@ -17,6 +17,7 @@ import { ACTIVITY_LABELS, activityIcon } from "@/features/activityMeta";
 import { formatDateTime } from "@/lib/format";
 import { downloadCSV } from "@/lib/csv";
 import type { ActivityLog, ActivityType, EntityType } from "@/types";
+import { api } from "@/services/api/http";
 
 const ENTITY_LINK: Partial<Record<EntityType, (id: string) => string>> = {
   project: (id) => `/projects/${id}`,
@@ -37,10 +38,52 @@ export default function ActivityPage() {
   const [userId, setUserId] = React.useState(ALL);
   const [entity, setEntity] = React.useState(ALL);
   const [range, setRange] = React.useState<DateRange>({ from: "2025-01-01", to: new Date().toISOString().slice(0, 10) });
+  const [remoteRows, setRemoteRows] = React.useState<ActivityLog[]>([]);
+  const [nextCursor, setNextCursor] = React.useState<string | null>(null);
+  const [remoteLoading, setRemoteLoading] = React.useState(false);
+  const requestVersion = React.useRef(0);
+  const pageQuery = React.useMemo(() => {
+    const params = new URLSearchParams({ limit: "50", from: range.from, to: range.to });
+    if (type !== ALL) params.set("type", type);
+    if (userId !== ALL) params.set("userId", userId);
+    if (entity !== ALL) params.set("entity", entity);
+    if (q.trim()) params.set("q", q.trim());
+    return params.toString();
+  }, [type, userId, entity, range.from, range.to, q]);
+
+  React.useEffect(() => {
+    if (!IS_API) return;
+    let cancelled = false;
+    const version = ++requestVersion.current;
+    setRemoteRows([]);
+    setNextCursor(null);
+    setRemoteLoading(true);
+    const timer = setTimeout(() => {
+      void api<{ items: ActivityLog[]; nextCursor: string | null }>(`/activity/page?${pageQuery}`, { silent: true })
+        .then((page) => { if (!cancelled && version === requestVersion.current) { setRemoteRows(page.items); setNextCursor(page.nextCursor); } })
+        .catch(() => { if (!cancelled && version === requestVersion.current) toast.error("Could not load the activity log"); })
+        .finally(() => { if (!cancelled && version === requestVersion.current) setRemoteLoading(false); });
+    }, q ? 250 : 0);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [pageQuery, q]);
+
+  const loadOlder = async () => {
+    if (!nextCursor || remoteLoading) return;
+    const version = requestVersion.current;
+    setRemoteLoading(true);
+    try {
+      const page = await api<{ items: ActivityLog[]; nextCursor: string | null }>(`/activity/page?${pageQuery}&cursor=${encodeURIComponent(nextCursor)}`, { silent: true });
+      if (version === requestVersion.current) {
+        setRemoteRows((current) => [...current, ...page.items]);
+        setNextCursor(page.nextCursor);
+      }
+    } catch { if (version === requestVersion.current) toast.error("Could not load older entries"); }
+    finally { if (version === requestVersion.current) setRemoteLoading(false); }
+  };
 
   const rows = React.useMemo(
     () =>
-      activity.filter(
+      IS_API ? remoteRows : activity.filter(
         (a) =>
           (type === ALL || a.type === type) &&
           (userId === ALL || a.userId === userId) &&
@@ -49,7 +92,7 @@ export default function ActivityPage() {
           a.timestamp.slice(0, 10) <= range.to &&
           (!q || [a.description, a.entityLabel, ACTIVITY_LABELS[a.type]].some((x) => x.toLowerCase().includes(q.toLowerCase()))),
       ),
-    [activity, type, userId, entity, range, q],
+    [activity, remoteRows, type, userId, entity, range, q],
   );
 
   const columns: ColumnDef<ActivityLog, unknown>[] = [
@@ -101,7 +144,8 @@ export default function ActivityPage() {
             <DateRangeFilter value={range} onChange={setRange} />
           </FilterBar>
         </div>
-        <DataTable data={rows} columns={columns} getRowId={(a) => a.id} loading={loading} initialSorting={[{ id: "timestamp", desc: true }]} pageSize={20} caption="Activity log" />
+        <DataTable data={rows} columns={columns} getRowId={(a) => a.id} loading={loading || remoteLoading} initialSorting={[{ id: "timestamp", desc: true }]} pageSize={20} caption="Activity log" />
+        {IS_API && nextCursor && <div className="border-t border-border p-3 text-center"><Button variant="outline" size="sm" disabled={remoteLoading} onClick={() => void loadOlder()}>Load older entries</Button></div>}
       </Card>
     </ContentContainer>
   );

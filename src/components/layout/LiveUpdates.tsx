@@ -4,10 +4,13 @@ import { toast } from "sonner";
 import { useDataStore } from "@/stores/dataStore";
 import { IS_API } from "@/services";
 import { refresh } from "@/services/api/sync";
-import type { Notification } from "@/types";
+import { api } from "@/services/api/http";
+import type { Notification, Scan } from "@/types";
 
 const ACTIVE_POLL_MS = 5_000;
 const IDLE_POLL_MS = 60_000;
+const FULL_REFRESH_MS = 5 * 60_000;
+type LiveSnapshot = { activeScans: Pick<Scan, "id" | "status" | "progress" | "stage">[]; activeRetests: string[]; notifications: Notification[] };
 
 /**
  * Full app only. Keeps data fresh while a scan runs (faster) or idles (slower), and pops up any
@@ -22,11 +25,39 @@ export function LiveUpdates() {
 
   React.useEffect(() => {
     if (!IS_API) return;
+    let busy = false;
+    const poll = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const live = await api<LiveSnapshot>("/live", { silent: true });
+        const current = useDataStore.getState();
+        const active = current.scans.filter((s) => s.dataOrigin === "real" && (s.status === "queued" || s.status === "running")).map((s) => s.id);
+        const retests = current.remediation.filter((t) => t.autoRetestStatus === "queued" || t.autoRetestStatus === "running").map((t) => t.id);
+        const changed = active.length !== live.activeScans.length || active.some((id) => !live.activeScans.some((s) => s.id === id))
+          || retests.length !== live.activeRetests.length || retests.some((id) => !live.activeRetests.includes(id))
+          || live.notifications.some((n) => !current.notifications.some((old) => old.id === n.id));
+        if (changed) await refresh();
+        else {
+          const progress = new Map(live.activeScans.map((s) => [s.id, s]));
+          useDataStore.setState({ notifications: live.notifications, scans: current.scans.map((s) => ({ ...s, ...(progress.get(s.id) ?? {}) })) });
+        }
+      } catch { /* the next poll retries; the API client handles expired sessions */ }
+      finally { busy = false; }
+    };
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void refresh().catch(() => undefined);
+      void poll();
     }, scanActive ? ACTIVE_POLL_MS : IDLE_POLL_MS);
-    return () => clearInterval(timer);
+    const onVisible = () => { if (document.visibilityState === "visible") void poll(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [scanActive]);
+
+  React.useEffect(() => {
+    if (!IS_API) return;
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void refresh().catch(() => undefined); }, FULL_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
 
   React.useEffect(() => {
     if (!IS_API) return;
