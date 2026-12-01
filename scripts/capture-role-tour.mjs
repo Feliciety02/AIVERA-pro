@@ -9,7 +9,8 @@ import { join, resolve } from "node:path";
 
 const baseUrl = process.env.AIVERA_SCREENSHOT_URL ?? "http://127.0.0.1:5173";
 const edgePath = process.env.AIVERA_EDGE_PATH ?? "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const output = resolve("docs/screenshots/role-tour-2026-11-16");
+const capturedOn = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Singapore" });
+const output = resolve(`docs/screenshots/role-tour-${capturedOn}`);
 const roles = [
   ["administrator", "Administrator", "admin@aivera.local"],
   ["assessor", "Security Tester", "assessor@aivera.local"],
@@ -34,6 +35,7 @@ async function capture(page, item) {
   await page.evaluate(() => document.fonts.ready);
   if (item.role !== "Public") {
     await page.locator("#main h1").first().waitFor({ timeout: 15000 });
+    await page.locator("#main .animate-pulse").first().waitFor({ state: "hidden", timeout: 15000 });
     const body = await page.locator("#main").innerText();
     if (/something went wrong|unexpected error|page not found/i.test(body)) {
       throw new Error(`${item.role} ${item.route} rendered an error page`);
@@ -69,7 +71,7 @@ try {
       label: a.textContent?.trim().replace(/\s+/g, " ") ?? "",
       route: new URL(a.href).pathname,
     })));
-    if (links.length < 10) throw new Error(`${role} has only ${links.length} menu links`);
+    if (links.length < 4) throw new Error(`${role} has only ${links.length} menu links`);
     for (const [index, link] of links.entries()) {
       const item = await capture(page, {
         role,
@@ -83,7 +85,7 @@ try {
     // Switching roles through the account chooser records the actual demo persona.
   }
   await writeFile(join(output, "manifest.json"), JSON.stringify({
-    capturedOn: "2026-11-16",
+    capturedOn,
     mode: "browser demo, synthetic data",
     viewport: "1440x900",
     images: manifest,

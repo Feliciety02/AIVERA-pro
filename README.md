@@ -40,209 +40,98 @@ The browser demo uses synthetic data. API mode stores projects and findings in S
 
 ## App tour
 
-These **80 unedited 1440 × 900 screenshots** are a historical tour captured in Microsoft Edge on **November 16, 2026**. They show an earlier five-role interface; the current app uses the three roles described below. They use **browser demo, synthetic data**; empty states reflect the seeded demo data. Select an image to open it at full size. The [capture archive](docs/screenshots/role-tour-2026-11-16/README.md) lists routes, capture details, and file hashes.
+These **31 1440 × 900 screenshots** show the current three-role interface, captured in Microsoft Edge on **December 1, 2026** using the **browser demo, synthetic data**. Empty states reflect the seeded demo data. Select an image to open it at full size. The [capture manifest](docs/screenshots/role-tour-2026-12-01/README.md) lists routes and file hashes.
 
 ### Public pages
 
-Visitors can explore AIVERA and reach the account entry points.
+Explore AIVERA and reach the account entry points.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/public-01-landing-page.png"><img src="docs/screenshots/role-tour-2026-11-16/public-01-landing-page.png" width="510" alt="Public — Landing page screen in AIVERA"></a><br><strong>1 · Landing page</strong><br><sub>Platform introduction</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/public-02-sign-in.png"><img src="docs/screenshots/role-tour-2026-11-16/public-02-sign-in.png" width="510" alt="Public — Sign in screen in AIVERA"></a><br><strong>2 · Sign in</strong><br><sub>Account access</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/public-01-landing-page.png"><img src="docs/screenshots/role-tour-2026-12-01/public-01-landing-page.png" width="510" alt="Public — Landing page screen in AIVERA"></a><br><strong>1 · Landing page</strong><br><sub>Platform introduction</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/public-02-sign-in.png"><img src="docs/screenshots/role-tour-2026-12-01/public-02-sign-in.png" width="510" alt="Public — Sign in screen in AIVERA"></a><br><strong>2 · Sign in</strong><br><sub>Account access</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/public-03-create-account.png"><img src="docs/screenshots/role-tour-2026-11-16/public-03-create-account.png" width="510" alt="Public — Create account screen in AIVERA"></a><br><strong>3 · Create account</strong><br><sub>New account request</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/public-03-create-account.png"><img src="docs/screenshots/role-tour-2026-12-01/public-03-create-account.png" width="510" alt="Public — Create account screen in AIVERA"></a><br><strong>3 · Create account</strong><br><sub>New account request</sub></td>
   </tr>
 </table>
 
 ### Administrator
 
-Administrators oversee access, projects, assessments, settings, and reports.
+Manage access, projects, authorized websites, and final approvals.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-01-dashboard.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-01-dashboard.png" width="510" alt="Administrator — Dashboard screen in AIVERA"></a><br><strong>1 · Dashboard</strong><br><sub>Platform overview</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-02-my-work.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-02-my-work.png" width="510" alt="Administrator — My work screen in AIVERA"></a><br><strong>2 · My work</strong><br><sub>Work and activity overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-01-home.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-01-home.png" width="510" alt="Administrator — Home screen in AIVERA"></a><br><strong>1 · Home</strong><br><sub>Role overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-02-analytics.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-02-analytics.png" width="510" alt="Administrator — Analytics screen in AIVERA"></a><br><strong>2 · Analytics</strong><br><sub>Assessment trends</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-03-security-analytics.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-03-security-analytics.png" width="510" alt="Administrator — Security Analytics screen in AIVERA"></a><br><strong>3 · Security Analytics</strong><br><sub>Assessment trends and metrics</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-04-projects.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-04-projects.png" width="510" alt="Administrator — Projects screen in AIVERA"></a><br><strong>4 · Projects</strong><br><sub>Assessment projects</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-03-projects.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-03-projects.png" width="510" alt="Administrator — Projects screen in AIVERA"></a><br><strong>3 · Projects</strong><br><sub>Assessment projects</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-04-websites.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-04-websites.png" width="510" alt="Administrator — Websites screen in AIVERA"></a><br><strong>4 · Websites</strong><br><sub>Authorized websites</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-05-target-management.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-05-target-management.png" width="510" alt="Administrator — Target Management screen in AIVERA"></a><br><strong>5 · Target Management</strong><br><sub>Authorized targets and scope</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-06-reconnaissance.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-06-reconnaissance.png" width="510" alt="Administrator — Reconnaissance screen in AIVERA"></a><br><strong>6 · Reconnaissance</strong><br><sub>Hosts, services, and endpoints</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-05-scans.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-05-scans.png" width="510" alt="Administrator — Scans screen in AIVERA"></a><br><strong>5 · Scans</strong><br><sub>Scan status and history</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-06-checklists.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-06-checklists.png" width="510" alt="Administrator — Checklists screen in AIVERA"></a><br><strong>6 · Checklists</strong><br><sub>Guided security checks</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-07-scan-center.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-07-scan-center.png" width="510" alt="Administrator — Scan Center screen in AIVERA"></a><br><strong>7 · Scan Center</strong><br><sub>Scan status and history</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-08-vulnerability-assessment.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-08-vulnerability-assessment.png" width="510" alt="Administrator — Vulnerability Assessment screen in AIVERA"></a><br><strong>8 · Vulnerability Assessment</strong><br><sub>Guided security checks</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-07-findings.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-07-findings.png" width="510" alt="Administrator — Findings screen in AIVERA"></a><br><strong>7 · Findings</strong><br><sub>Evidence and review decisions</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-08-fixes.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-08-fixes.png" width="510" alt="Administrator — Fixes screen in AIVERA"></a><br><strong>8 · Fixes</strong><br><sub>Remediation and retests</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-09-ai-security-analyst.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-09-ai-security-analyst.png" width="510" alt="Administrator — AI Security Analyst screen in AIVERA"></a><br><strong>9 · AI Security Analyst</strong><br><sub>AI-assisted evidence review</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-10-findings-evidence.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-10-findings-evidence.png" width="510" alt="Administrator — Findings &amp; Evidence screen in AIVERA"></a><br><strong>10 · Findings &amp; Evidence</strong><br><sub>Findings and supporting proof</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-09-reports.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-09-reports.png" width="510" alt="Administrator — Reports screen in AIVERA"></a><br><strong>9 · Reports</strong><br><sub>Assessment reports</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-10-activity-log.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-10-activity-log.png" width="510" alt="Administrator — Activity log screen in AIVERA"></a><br><strong>10 · Activity log</strong><br><sub>Recorded activity</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-11-risk-management.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-11-risk-management.png" width="510" alt="Administrator — Risk Management screen in AIVERA"></a><br><strong>11 · Risk Management</strong><br><sub>Risk register and priorities</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-12-remediation-tracking.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-12-remediation-tracking.png" width="510" alt="Administrator — Remediation Tracking screen in AIVERA"></a><br><strong>12 · Remediation Tracking</strong><br><sub>Fixes and retest progress</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-11-users.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-11-users.png" width="510" alt="Administrator — Users screen in AIVERA"></a><br><strong>11 · Users</strong><br><sub>Accounts and roles</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-12-testing-tools.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-12-testing-tools.png" width="510" alt="Administrator — Testing tools screen in AIVERA"></a><br><strong>12 · Testing tools</strong><br><sub>Tool connection status</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-13-reports.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-13-reports.png" width="510" alt="Administrator — Reports screen in AIVERA"></a><br><strong>13 · Reports</strong><br><sub>Assessment reports</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-14-activity-logs.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-14-activity-logs.png" width="510" alt="Administrator — Activity Logs screen in AIVERA"></a><br><strong>14 · Activity Logs</strong><br><sub>Recorded activity</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-15-user-management.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-15-user-management.png" width="510" alt="Administrator — User Management screen in AIVERA"></a><br><strong>15 · User Management</strong><br><sub>Accounts and roles</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-16-integrations.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-16-integrations.png" width="510" alt="Administrator — Integrations screen in AIVERA"></a><br><strong>16 · Integrations</strong><br><sub>Tool connection status</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/administrator-17-settings.png"><img src="docs/screenshots/role-tour-2026-11-16/administrator-17-settings.png" width="510" alt="Administrator — Settings screen in AIVERA"></a><br><strong>17 · Settings</strong><br><sub>App preferences</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/administrator-13-settings.png"><img src="docs/screenshots/role-tour-2026-12-01/administrator-13-settings.png" width="510" alt="Administrator — Settings screen in AIVERA"></a><br><strong>13 · Settings</strong><br><sub>App preferences</sub></td>
   </tr>
 </table>
 
-### Security Lead
+### Security Tester
 
-Leads coordinate reviews, approvals, and final reports.
+Scan authorized websites, review evidence, and retest fixes.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-01-dashboard.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-01-dashboard.png" width="510" alt="Security Lead — Dashboard screen in AIVERA"></a><br><strong>1 · Dashboard</strong><br><sub>Review and approval overview</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-02-my-work.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-02-my-work.png" width="510" alt="Security Lead — My work screen in AIVERA"></a><br><strong>2 · My work</strong><br><sub>Work and activity overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-01-home.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-01-home.png" width="510" alt="Security Tester — Home screen in AIVERA"></a><br><strong>1 · Home</strong><br><sub>Role overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-02-analytics.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-02-analytics.png" width="510" alt="Security Tester — Analytics screen in AIVERA"></a><br><strong>2 · Analytics</strong><br><sub>Assessment trends</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-03-security-analytics.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-03-security-analytics.png" width="510" alt="Security Lead — Security Analytics screen in AIVERA"></a><br><strong>3 · Security Analytics</strong><br><sub>Assessment trends and metrics</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-04-projects.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-04-projects.png" width="510" alt="Security Lead — Projects screen in AIVERA"></a><br><strong>4 · Projects</strong><br><sub>Assessment projects</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-03-projects.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-03-projects.png" width="510" alt="Security Tester — Projects screen in AIVERA"></a><br><strong>3 · Projects</strong><br><sub>Assessment projects</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-04-websites.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-04-websites.png" width="510" alt="Security Tester — Websites screen in AIVERA"></a><br><strong>4 · Websites</strong><br><sub>Authorized websites</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-05-target-management.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-05-target-management.png" width="510" alt="Security Lead — Target Management screen in AIVERA"></a><br><strong>5 · Target Management</strong><br><sub>Authorized targets and scope</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-06-reconnaissance.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-06-reconnaissance.png" width="510" alt="Security Lead — Reconnaissance screen in AIVERA"></a><br><strong>6 · Reconnaissance</strong><br><sub>Hosts, services, and endpoints</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-05-scans.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-05-scans.png" width="510" alt="Security Tester — Scans screen in AIVERA"></a><br><strong>5 · Scans</strong><br><sub>Scan status and history</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-06-checklists.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-06-checklists.png" width="510" alt="Security Tester — Checklists screen in AIVERA"></a><br><strong>6 · Checklists</strong><br><sub>Guided security checks</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-07-scan-center.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-07-scan-center.png" width="510" alt="Security Lead — Scan Center screen in AIVERA"></a><br><strong>7 · Scan Center</strong><br><sub>Scan status and history</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-08-vulnerability-assessment.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-08-vulnerability-assessment.png" width="510" alt="Security Lead — Vulnerability Assessment screen in AIVERA"></a><br><strong>8 · Vulnerability Assessment</strong><br><sub>Guided security checks</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-07-findings.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-07-findings.png" width="510" alt="Security Tester — Findings screen in AIVERA"></a><br><strong>7 · Findings</strong><br><sub>Evidence and review decisions</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-08-fixes.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-08-fixes.png" width="510" alt="Security Tester — Fixes screen in AIVERA"></a><br><strong>8 · Fixes</strong><br><sub>Remediation and retests</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-09-ai-security-analyst.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-09-ai-security-analyst.png" width="510" alt="Security Lead — AI Security Analyst screen in AIVERA"></a><br><strong>9 · AI Security Analyst</strong><br><sub>AI-assisted evidence review</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-10-findings-evidence.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-10-findings-evidence.png" width="510" alt="Security Lead — Findings &amp; Evidence screen in AIVERA"></a><br><strong>10 · Findings &amp; Evidence</strong><br><sub>Findings and supporting proof</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-11-risk-management.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-11-risk-management.png" width="510" alt="Security Lead — Risk Management screen in AIVERA"></a><br><strong>11 · Risk Management</strong><br><sub>Risk register and priorities</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-12-remediation-tracking.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-12-remediation-tracking.png" width="510" alt="Security Lead — Remediation Tracking screen in AIVERA"></a><br><strong>12 · Remediation Tracking</strong><br><sub>Fixes and retest progress</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-13-reports.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-13-reports.png" width="510" alt="Security Lead — Reports screen in AIVERA"></a><br><strong>13 · Reports</strong><br><sub>Assessment reports</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-14-activity-logs.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-14-activity-logs.png" width="510" alt="Security Lead — Activity Logs screen in AIVERA"></a><br><strong>14 · Activity Logs</strong><br><sub>Recorded activity</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-15-integrations.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-15-integrations.png" width="510" alt="Security Lead — Integrations screen in AIVERA"></a><br><strong>15 · Integrations</strong><br><sub>Tool connection status</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/lead-16-settings.png"><img src="docs/screenshots/role-tour-2026-11-16/lead-16-settings.png" width="510" alt="Security Lead — Settings screen in AIVERA"></a><br><strong>16 · Settings</strong><br><sub>App preferences</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-09-reports.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-09-reports.png" width="510" alt="Security Tester — Reports screen in AIVERA"></a><br><strong>9 · Reports</strong><br><sub>Assessment reports</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/assessor-10-settings.png"><img src="docs/screenshots/role-tour-2026-12-01/assessor-10-settings.png" width="510" alt="Security Tester — Settings screen in AIVERA"></a><br><strong>10 · Settings</strong><br><sub>App preferences</sub></td>
   </tr>
 </table>
 
-### Security Assessor
+### Website Owner
 
-Assessors run authorized tests and verify findings against evidence.
-
-<table>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-01-dashboard.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-01-dashboard.png" width="510" alt="Security Assessor — Dashboard screen in AIVERA"></a><br><strong>1 · Dashboard</strong><br><sub>Assessment overview</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-02-my-work.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-02-my-work.png" width="510" alt="Security Assessor — My work screen in AIVERA"></a><br><strong>2 · My work</strong><br><sub>Work and activity overview</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-03-security-analytics.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-03-security-analytics.png" width="510" alt="Security Assessor — Security Analytics screen in AIVERA"></a><br><strong>3 · Security Analytics</strong><br><sub>Assessment trends and metrics</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-04-projects.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-04-projects.png" width="510" alt="Security Assessor — Projects screen in AIVERA"></a><br><strong>4 · Projects</strong><br><sub>Assessment projects</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-05-target-management.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-05-target-management.png" width="510" alt="Security Assessor — Target Management screen in AIVERA"></a><br><strong>5 · Target Management</strong><br><sub>Authorized targets and scope</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-06-reconnaissance.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-06-reconnaissance.png" width="510" alt="Security Assessor — Reconnaissance screen in AIVERA"></a><br><strong>6 · Reconnaissance</strong><br><sub>Hosts, services, and endpoints</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-07-scan-center.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-07-scan-center.png" width="510" alt="Security Assessor — Scan Center screen in AIVERA"></a><br><strong>7 · Scan Center</strong><br><sub>Scan status and history</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-08-vulnerability-assessment.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-08-vulnerability-assessment.png" width="510" alt="Security Assessor — Vulnerability Assessment screen in AIVERA"></a><br><strong>8 · Vulnerability Assessment</strong><br><sub>Guided security checks</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-09-ai-security-analyst.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-09-ai-security-analyst.png" width="510" alt="Security Assessor — AI Security Analyst screen in AIVERA"></a><br><strong>9 · AI Security Analyst</strong><br><sub>AI-assisted evidence review</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-10-findings-evidence.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-10-findings-evidence.png" width="510" alt="Security Assessor — Findings &amp; Evidence screen in AIVERA"></a><br><strong>10 · Findings &amp; Evidence</strong><br><sub>Findings and supporting proof</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-11-risk-management.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-11-risk-management.png" width="510" alt="Security Assessor — Risk Management screen in AIVERA"></a><br><strong>11 · Risk Management</strong><br><sub>Risk register and priorities</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-12-remediation-tracking.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-12-remediation-tracking.png" width="510" alt="Security Assessor — Remediation Tracking screen in AIVERA"></a><br><strong>12 · Remediation Tracking</strong><br><sub>Fixes and retest progress</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-13-reports.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-13-reports.png" width="510" alt="Security Assessor — Reports screen in AIVERA"></a><br><strong>13 · Reports</strong><br><sub>Assessment reports</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-14-activity-logs.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-14-activity-logs.png" width="510" alt="Security Assessor — Activity Logs screen in AIVERA"></a><br><strong>14 · Activity Logs</strong><br><sub>Recorded activity</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-15-integrations.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-15-integrations.png" width="510" alt="Security Assessor — Integrations screen in AIVERA"></a><br><strong>15 · Integrations</strong><br><sub>Tool connection status</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/assessor-16-settings.png"><img src="docs/screenshots/role-tour-2026-11-16/assessor-16-settings.png" width="510" alt="Security Assessor — Settings screen in AIVERA"></a><br><strong>16 · Settings</strong><br><sub>App preferences</sub></td>
-  </tr>
-</table>
-
-### Remediation Owner
-
-Fix owners track assigned work and request retests.
+Track assigned fixes and share what changed.
 
 <table>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-01-dashboard.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-01-dashboard.png" width="510" alt="Remediation Owner — Dashboard screen in AIVERA"></a><br><strong>1 · Dashboard</strong><br><sub>Assigned fixes overview</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-02-my-work.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-02-my-work.png" width="510" alt="Remediation Owner — My work screen in AIVERA"></a><br><strong>2 · My work</strong><br><sub>Work and activity overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/website-owner-01-home.png"><img src="docs/screenshots/role-tour-2026-12-01/website-owner-01-home.png" width="510" alt="Website Owner — Home screen in AIVERA"></a><br><strong>1 · Home</strong><br><sub>Role overview</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/website-owner-02-my-websites.png"><img src="docs/screenshots/role-tour-2026-12-01/website-owner-02-my-websites.png" width="510" alt="Website Owner — My websites screen in AIVERA"></a><br><strong>2 · My websites</strong><br><sub>Assigned websites</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-03-security-analytics.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-03-security-analytics.png" width="510" alt="Remediation Owner — Security Analytics screen in AIVERA"></a><br><strong>3 · Security Analytics</strong><br><sub>Assessment trends and metrics</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-04-projects.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-04-projects.png" width="510" alt="Remediation Owner — Projects screen in AIVERA"></a><br><strong>4 · Projects</strong><br><sub>Assessment projects</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/website-owner-03-my-fixes.png"><img src="docs/screenshots/role-tour-2026-12-01/website-owner-03-my-fixes.png" width="510" alt="Website Owner — My fixes screen in AIVERA"></a><br><strong>3 · My fixes</strong><br><sub>Assigned remediation work</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/website-owner-04-reports.png"><img src="docs/screenshots/role-tour-2026-12-01/website-owner-04-reports.png" width="510" alt="Website Owner — Reports screen in AIVERA"></a><br><strong>4 · Reports</strong><br><sub>Assessment reports</sub></td>
   </tr>
   <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-05-target-management.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-05-target-management.png" width="510" alt="Remediation Owner — Target Management screen in AIVERA"></a><br><strong>5 · Target Management</strong><br><sub>Authorized targets and scope</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-06-reconnaissance.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-06-reconnaissance.png" width="510" alt="Remediation Owner — Reconnaissance screen in AIVERA"></a><br><strong>6 · Reconnaissance</strong><br><sub>Hosts, services, and endpoints</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-07-scan-center.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-07-scan-center.png" width="510" alt="Remediation Owner — Scan Center screen in AIVERA"></a><br><strong>7 · Scan Center</strong><br><sub>Scan status and history</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-08-vulnerability-assessment.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-08-vulnerability-assessment.png" width="510" alt="Remediation Owner — Vulnerability Assessment screen in AIVERA"></a><br><strong>8 · Vulnerability Assessment</strong><br><sub>Guided security checks</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-09-findings-evidence.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-09-findings-evidence.png" width="510" alt="Remediation Owner — Findings &amp; Evidence screen in AIVERA"></a><br><strong>9 · Findings &amp; Evidence</strong><br><sub>Findings and supporting proof</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-10-risk-management.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-10-risk-management.png" width="510" alt="Remediation Owner — Risk Management screen in AIVERA"></a><br><strong>10 · Risk Management</strong><br><sub>Risk register and priorities</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-11-remediation-tracking.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-11-remediation-tracking.png" width="510" alt="Remediation Owner — Remediation Tracking screen in AIVERA"></a><br><strong>11 · Remediation Tracking</strong><br><sub>Fixes and retest progress</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-12-reports.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-12-reports.png" width="510" alt="Remediation Owner — Reports screen in AIVERA"></a><br><strong>12 · Reports</strong><br><sub>Assessment reports</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-13-integrations.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-13-integrations.png" width="510" alt="Remediation Owner — Integrations screen in AIVERA"></a><br><strong>13 · Integrations</strong><br><sub>Tool connection status</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/remediation-owner-14-settings.png"><img src="docs/screenshots/role-tour-2026-11-16/remediation-owner-14-settings.png" width="510" alt="Remediation Owner — Settings screen in AIVERA"></a><br><strong>14 · Settings</strong><br><sub>App preferences</sub></td>
-  </tr>
-</table>
-
-### Viewer
-
-Viewers follow project status and read available results.
-
-<table>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-01-dashboard.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-01-dashboard.png" width="510" alt="Viewer — Dashboard screen in AIVERA"></a><br><strong>1 · Dashboard</strong><br><sub>Read-only project overview</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-02-my-work.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-02-my-work.png" width="510" alt="Viewer — My work screen in AIVERA"></a><br><strong>2 · My work</strong><br><sub>Work and activity overview</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-03-security-analytics.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-03-security-analytics.png" width="510" alt="Viewer — Security Analytics screen in AIVERA"></a><br><strong>3 · Security Analytics</strong><br><sub>Assessment trends and metrics</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-04-projects.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-04-projects.png" width="510" alt="Viewer — Projects screen in AIVERA"></a><br><strong>4 · Projects</strong><br><sub>Assessment projects</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-05-target-management.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-05-target-management.png" width="510" alt="Viewer — Target Management screen in AIVERA"></a><br><strong>5 · Target Management</strong><br><sub>Authorized targets and scope</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-06-reconnaissance.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-06-reconnaissance.png" width="510" alt="Viewer — Reconnaissance screen in AIVERA"></a><br><strong>6 · Reconnaissance</strong><br><sub>Hosts, services, and endpoints</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-07-scan-center.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-07-scan-center.png" width="510" alt="Viewer — Scan Center screen in AIVERA"></a><br><strong>7 · Scan Center</strong><br><sub>Scan status and history</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-08-vulnerability-assessment.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-08-vulnerability-assessment.png" width="510" alt="Viewer — Vulnerability Assessment screen in AIVERA"></a><br><strong>8 · Vulnerability Assessment</strong><br><sub>Guided security checks</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-09-findings-evidence.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-09-findings-evidence.png" width="510" alt="Viewer — Findings &amp; Evidence screen in AIVERA"></a><br><strong>9 · Findings &amp; Evidence</strong><br><sub>Findings and supporting proof</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-10-risk-management.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-10-risk-management.png" width="510" alt="Viewer — Risk Management screen in AIVERA"></a><br><strong>10 · Risk Management</strong><br><sub>Risk register and priorities</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-11-remediation-tracking.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-11-remediation-tracking.png" width="510" alt="Viewer — Remediation Tracking screen in AIVERA"></a><br><strong>11 · Remediation Tracking</strong><br><sub>Fixes and retest progress</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-12-reports.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-12-reports.png" width="510" alt="Viewer — Reports screen in AIVERA"></a><br><strong>12 · Reports</strong><br><sub>Assessment reports</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-13-integrations.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-13-integrations.png" width="510" alt="Viewer — Integrations screen in AIVERA"></a><br><strong>13 · Integrations</strong><br><sub>Tool connection status</sub></td>
-    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-11-16/viewer-14-settings.png"><img src="docs/screenshots/role-tour-2026-11-16/viewer-14-settings.png" width="510" alt="Viewer — Settings screen in AIVERA"></a><br><strong>14 · Settings</strong><br><sub>App preferences</sub></td>
+    <td align="center" width="50%"><a href="docs/screenshots/role-tour-2026-12-01/website-owner-05-settings.png"><img src="docs/screenshots/role-tour-2026-12-01/website-owner-05-settings.png" width="510" alt="Website Owner — Settings screen in AIVERA"></a><br><strong>5 · Settings</strong><br><sub>App preferences</sub></td>
   </tr>
 </table>
 
@@ -253,8 +142,6 @@ Viewers follow project status and read available results.
 | **Administrator** | Manages access and projects, authorizes websites, signs off high-impact findings, and approves fix closure and final reports |
 | **Security Tester** | Scans authorized websites, reviews evidence, confirms or rejects findings, retests fixes, and drafts reports |
 | **Website Owner** | Works assigned fixes and records what changed and where the tester can check it |
-
-Older Security Lead and Viewer accounts are mapped to current roles for compatibility. The screenshots above document the earlier five-role interface.
 
 ## How it works
 
@@ -309,7 +196,7 @@ API mode checks role permissions and target scope on assessment actions, require
 | Demo state | [src/stores/](src/stores/) | Synthetic data and browser persistence |
 | API | [server/src/routes/](server/src/routes/) | Authentication, workflow, and assessment endpoints |
 | Database | [server/prisma/](server/prisma/) | Prisma schema and migrations |
-| Screenshots | [capture archive](docs/screenshots/role-tour-2026-11-16/README.md) | Every image shown above |
+| Screenshots | [capture manifest](docs/screenshots/role-tour-2026-12-01/README.md) | Every image shown above |
 | Setup | [docs/SETUP.md](docs/SETUP.md) | Configuration and operating guide |
 | Design | [docs/System-Design.md](docs/System-Design.md) | Architecture and finding lifecycle |
 | Detailed notes | [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md) | Module status, demo walk-through, and implementation limits |

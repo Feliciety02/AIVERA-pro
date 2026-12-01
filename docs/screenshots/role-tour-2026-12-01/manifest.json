@@ -1,0 +1,224 @@
+{
+  "capturedOn": "2026-12-01",
+  "mode": "browser demo, synthetic data",
+  "viewport": "1440x900",
+  "images": [
+    {
+      "role": "Public",
+      "label": "Landing page",
+      "route": "/",
+      "file": "public-01-landing-page.png",
+      "sha256": "d08882d7e6c53513511ff0614076ca411e205421cad5fb807d9066b0ceb5b161"
+    },
+    {
+      "role": "Public",
+      "label": "Sign in",
+      "route": "/login",
+      "file": "public-02-sign-in.png",
+      "sha256": "7a42b5b7080ebbb048eb4eb529fb8ad706c0d6a543fbd29322fe7931ff76aabc"
+    },
+    {
+      "role": "Public",
+      "label": "Create account",
+      "route": "/signup",
+      "file": "public-03-create-account.png",
+      "sha256": "4915be8746d5fbaebbfd738c07b9b1bda0b45b78b8651599580459b09b275f7c"
+    },
+    {
+      "role": "Administrator",
+      "label": "Home",
+      "route": "/dashboard",
+      "file": "administrator-01-home.png",
+      "sha256": "39e908a714bcb6f6ec03bfa4dc037a20f1b945fa9da5e383d0648fab0d081f90"
+    },
+    {
+      "role": "Administrator",
+      "label": "Analytics",
+      "route": "/analytics",
+      "file": "administrator-02-analytics.png",
+      "sha256": "4932c474be3e917c90daa91167f6c6c06fd42b3c5f8c99196b57dc26e0c008e4"
+    },
+    {
+      "role": "Administrator",
+      "label": "Projects",
+      "route": "/projects",
+      "file": "administrator-03-projects.png",
+      "sha256": "61e847175258fda4583617ae7de024cad1000c67acccb73c43e55adc50b43bf9"
+    },
+    {
+      "role": "Administrator",
+      "label": "Websites",
+      "route": "/targets",
+      "file": "administrator-04-websites.png",
+      "sha256": "b23c8a4056e25a01c97efbc4f162aa0d9d864396e860691bc81aeac7b9a091e4"
+    },
+    {
+      "role": "Administrator",
+      "label": "Scans",
+      "route": "/scans",
+      "file": "administrator-05-scans.png",
+      "sha256": "a7f4671d4cda8388dc3d88adbe19b4d5d35bcfa9fb87a4c8d26d676934ef8168"
+    },
+    {
+      "role": "Administrator",
+      "label": "Checklists",
+      "route": "/assessments",
+      "file": "administrator-06-checklists.png",
+      "sha256": "31596fd8cf11c992ff0e2ed7b7eaa59d5a78ba1ad805cc9b7da947f205ccb342"
+    },
+    {
+      "role": "Administrator",
+      "label": "Findings",
+      "route": "/findings",
+      "file": "administrator-07-findings.png",
+      "sha256": "1fa1ae3d40533455bf44886c3b8e4c135f7888ab0c0481b2e341e5e0bba5e4c5"
+    },
+    {
+      "role": "Administrator",
+      "label": "Fixes",
+      "route": "/remediation",
+      "file": "administrator-08-fixes.png",
+      "sha256": "de48cad0088f531aa2c02c18d99d2f8b5961e4556d4fc73f9d1ad3ee59749b4e"
+    },
+    {
+      "role": "Administrator",
+      "label": "Reports",
+      "route": "/reports",
+      "file": "administrator-09-reports.png",
+      "sha256": "76e3457f94735d23a54813de752cd08372336051337440a3b6ef154d015bb3f3"
+    },
+    {
+      "role": "Administrator",
+      "label": "Activity log",
+      "route": "/activity",
+      "file": "administrator-10-activity-log.png",
+      "sha256": "8361e0d38c7769060654b9c1671bd69860b3f3df5417733460983cd6b56df857"
+    },
+    {
+      "role": "Administrator",
+      "label": "Users",
+      "route": "/users",
+      "file": "administrator-11-users.png",
+      "sha256": "da2050311449119edb134523a1db0b79f0a28a72879304a17d12a354fb1a4eb0"
+    },
+    {
+      "role": "Administrator",
+      "label": "Testing tools",
+      "route": "/integrations",
+      "file": "administrator-12-testing-tools.png",
+      "sha256": "2176ab1bb0aaa9b619609fd8d72bb0627bc99f242d2daa6f0bd67adc46f9983a"
+    },
+    {
+      "role": "Administrator",
+      "label": "Settings",
+      "route": "/settings",
+      "file": "administrator-13-settings.png",
+      "sha256": "eb212c402b9a9983a00a5f066ccd765bb642b4ac27112ab19cb48d9cb348716a"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Home",
+      "route": "/dashboard",
+      "file": "assessor-01-home.png",
+      "sha256": "5a1d7dc8d10a94feef1e8babe3ada34289c2378a5357fb74be8966344ffac395"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Analytics",
+      "route": "/analytics",
+      "file": "assessor-02-analytics.png",
+      "sha256": "c6e3f27f45b48446f27d182dea5124093e1b59980fecd002b6d148329e266f3a"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Projects",
+      "route": "/projects",
+      "file": "assessor-03-projects.png",
+      "sha256": "0e571da97703a40ac5b279e884d8d9e5133dc5f0f448e45f0d4019355179e5c9"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Websites",
+      "route": "/targets",
+      "file": "assessor-04-websites.png",
+      "sha256": "d20a8ef8b40d886922b0e96ab5e15f17442aea80deeb435ff1328d391899cfff"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Scans",
+      "route": "/scans",
+      "file": "assessor-05-scans.png",
+      "sha256": "79aae5b5e60ccdccc0fa20f4f99fe5aa6a5990591f5818ad7367c49ae31e14b4"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Checklists",
+      "route": "/assessments",
+      "file": "assessor-06-checklists.png",
+      "sha256": "a9fc2ca71a39134d5093fafde19a668734315d85f88738633bbd4d71bc6d6daf"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Findings",
+      "route": "/findings",
+      "file": "assessor-07-findings.png",
+      "sha256": "ecb1d51a0134d2fb0c7545f2e66eaf54b06fb22f2121258ffb0824673d486dc2"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Fixes",
+      "route": "/remediation",
+      "file": "assessor-08-fixes.png",
+      "sha256": "fb9456426df371c11f48e6d17c20d73cdeb6ba5303bcdc193a77168a5a8e3c5e"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Reports",
+      "route": "/reports",
+      "file": "assessor-09-reports.png",
+      "sha256": "d3eceddd400d310de089311e89fe80831354bed62e3ca62bba97a963d47ae21c"
+    },
+    {
+      "role": "Security Tester",
+      "label": "Settings",
+      "route": "/settings",
+      "file": "assessor-10-settings.png",
+      "sha256": "c7bd62d1e07b5f4aef2c0892c5d052268359aa98388e9aa4994c9619b29bcff1"
+    },
+    {
+      "role": "Website Owner",
+      "label": "Home",
+      "route": "/dashboard",
+      "file": "website-owner-01-home.png",
+      "sha256": "22618e0d42fdcfe6fdfc0c8c043620b9bd769e3185ec81cfd481b1cc0952993d"
+    },
+    {
+      "role": "Website Owner",
+      "label": "My websites",
+      "route": "/targets",
+      "file": "website-owner-02-my-websites.png",
+      "sha256": "8ea0768b91e5685e0f5bf223abe17aff0575d3eea259b5a2a287890500843c28"
+    },
+    {
+      "role": "Website Owner",
+      "label": "My fixes",
+      "route": "/remediation",
+      "file": "website-owner-03-my-fixes.png",
+      "sha256": "d0de376586bf9daf622a67283882295fb67ef2f037bdc93702939b3349ecb2cc"
+    },
+    {
+      "role": "Website Owner",
+      "label": "Reports",
+      "route": "/reports",
+      "file": "website-owner-04-reports.png",
+      "sha256": "399737bb47f9fdd2e6389ed631a79b16f5793470fa88f0b60fdaa0bb4221f693"
+    },
+    {
+      "role": "Website Owner",
+      "label": "Settings",
+      "route": "/settings",
+      "file": "website-owner-05-settings.png",
+      "sha256": "a019425bd84b4d392b303715dff7dbbeda29a3372298452cc7db67ec7ebad6c0"
+    }
+  ]
+}
