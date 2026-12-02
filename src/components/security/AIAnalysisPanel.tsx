@@ -66,66 +66,78 @@ function Heading({ icon: Icon, children }: { icon: LucideIcon; children: React.R
  */
 export function AIAnalysisPanel({ analysis, finding, canSend = true }: { analysis: AIAnalysis; finding?: VulnerabilityFinding; compact?: boolean; canSend?: boolean }) {
   const disagrees = finding && analysis.suggestedSeverity && analysis.suggestedSeverity !== finding.severity;
+  const evidenceGap = /Evidence gaps noted: (.+)$/.exec(analysis.confidenceCaveat)?.[1];
+  const source = analysis.findingId ? { to: `/findings/${analysis.findingId}`, label: "Open finding" }
+    : analysis.scanId ? { to: `/scans/${analysis.scanId}`, label: "Open scan" }
+      : { to: `/projects/${analysis.projectId}`, label: "Open project" };
   return (
     <div className="space-y-4">
       <Card className="overflow-hidden">
-        <div className="border-b border-border bg-gradient-to-br from-primary/[0.07] to-transparent p-5">
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+        <div className="border-b border-primary/15 bg-gradient-to-br from-primary/10 via-primary/[0.04] to-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-start gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary">
               <Sparkles className="size-5" aria-hidden />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">{analysis.adapter === "api" ? "AI analysis" : "Demo sample answer"} · Advisory</p>
               <h2 className="text-lg font-semibold tracking-tight">{TITLE[analysis.mode]}</h2>
               <p className="text-xs text-muted-foreground">{formatDateTime(analysis.generatedAt)}</p>
             </div>
           </div>
-          <p className="mt-4 text-[15px] leading-relaxed">{analysis.interpretation}</p>
+          <div className="mt-5 max-w-3xl">
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Overall assessment</p>
+            <p className="text-base font-medium leading-relaxed text-foreground">{analysis.interpretation}</p>
+          </div>
+          {analysis.suggestedSeverity && (
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              Suggested priority <SeverityBadge severity={analysis.suggestedSeverity} />
+              {disagrees && <span className="text-warning">Scanner recorded {SEVERITY_META[finding!.severity].label}; a tester decides.</span>}
+            </p>
+          )}
         </div>
 
-        <div className="space-y-6 p-5">
-          {(analysis.explanation || analysis.potentialImpact || analysis.suggestedSeverity) && (
-            <section className="space-y-2">
-              <Heading icon={AlertTriangle}>Why it matters</Heading>
-              <div className="space-y-1.5 pl-9 text-sm leading-relaxed text-foreground/85">
+        <div className="space-y-4 p-5 sm:p-6">
+          <div className="grid gap-4 lg:grid-cols-2">
+            {analysis.reasoning.length > 0 && (
+              <section className="rounded-xl border border-border bg-muted/25 p-4">
+                <Heading icon={Sparkles}>Key insights</Heading>
+                <ul className="mt-3 space-y-2 text-sm leading-relaxed">
+                  {analysis.reasoning.slice(0, 3).map((point, i) => <li key={i} className="flex gap-2"><span className="font-semibold text-primary">{i + 1}.</span><span>{point}</span></li>)}
+                </ul>
+              </section>
+            )}
+            {analysis.recommendations.length > 0 && (
+              <section className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
+                <Heading icon={CheckCircle2}>Recommended actions</Heading>
+                <ol className="mt-3 space-y-2 text-sm leading-relaxed">
+                  {analysis.recommendations.slice(0, 3).map((action, i) => <li key={i} className="flex gap-2"><span className="font-semibold text-primary">{i + 1}.</span><span>{action}</span></li>)}
+                </ol>
+                {analysis.recommendations.length > 3 && <p className="mt-3 text-xs text-muted-foreground">{analysis.recommendations.length - 3} more action{analysis.recommendations.length === 4 ? "" : "s"} in Supporting detail below.</p>}
+              </section>
+            )}
+          </div>
+          {(analysis.explanation || analysis.potentialImpact) && (
+            <section className="space-y-2 rounded-xl border border-border p-4">
+              <Heading icon={AlertTriangle}>What it means</Heading>
+              <div className="space-y-2 text-sm leading-relaxed text-foreground/85">
                 {analysis.explanation && <p>{analysis.explanation}</p>}
-                {analysis.potentialImpact && <p>{analysis.potentialImpact}</p>}
-                {analysis.suggestedSeverity && (
-                  <p className="flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
-                    Suggested severity <SeverityBadge severity={analysis.suggestedSeverity} />
-                    {disagrees && <span className="text-warning">scanner said {SEVERITY_META[finding!.severity].label}; the tester decides</span>}
-                  </p>
-                )}
+                {analysis.potentialImpact && <p><span className="font-medium text-foreground">Potential concern: </span>{analysis.potentialImpact}</p>}
               </div>
             </section>
           )}
-
-          {analysis.recommendations.length > 0 && (
-            <section className="space-y-2">
-              <Heading icon={CheckCircle2}>What to do</Heading>
-              <ul className="space-y-1.5 pl-9 text-sm">
-                {analysis.recommendations.map((r, i) => (
-                  <li key={i} className="flex gap-2.5">
-                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
+          {evidenceGap && <p className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-sm"><span className="font-medium">Still unknown: </span>{evidenceGap}</p>}
           {analysis.verificationSteps.length > 0 && (
             <section className="space-y-2">
               <Heading icon={ListChecks}>How to check it</Heading>
-              <ol className="list-decimal space-y-1 pl-[3.25rem] text-sm marker:text-muted-foreground">
-                {analysis.verificationSteps.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
+              <ol className="list-decimal space-y-1.5 pl-8 text-sm leading-relaxed marker:text-muted-foreground">
+                {analysis.verificationSteps.map((step, i) => <li key={i}>{step}</li>)}
               </ol>
             </section>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-muted/30 px-5 py-2.5">
+          <Button variant="outline" size="sm" asChild><Link to={source.to}>{source.label}</Link></Button>
           <Button
             variant="ghost"
             size="sm"
@@ -152,17 +164,18 @@ export function AIAnalysisPanel({ analysis, finding, canSend = true }: { analysi
         </div>
       </Card>
 
-      <Collapsible title="More detail" hint="Reasoning, limits and data sent">
+      <Collapsible title="Supporting detail" hint="Full actions, evidence, limits and data sent">
         <dl className="space-y-4 text-sm leading-relaxed">
-          {analysis.reasoning.length > 0 && (
-            <KeyValue label="Reasoning">
+          {analysis.reasoning.length > 3 && (
+            <KeyValue label="More insights">
               <ul className="list-disc space-y-1 pl-4">
-                {analysis.reasoning.map((r, i) => (
+                {analysis.reasoning.slice(3).map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}
               </ul>
             </KeyValue>
           )}
+          {analysis.recommendations.length > 3 && <KeyValue label="More actions"><ol className="list-decimal space-y-1 pl-4">{analysis.recommendations.slice(3).map((action, i) => <li key={i}>{action}</li>)}</ol></KeyValue>}
           {analysis.confidenceCaveat && <KeyValue label="Limits of this answer">{analysis.confidenceCaveat}</KeyValue>}
           {analysis.evidenceRefs.length > 0 && (
             <KeyValue label="Evidence used">

@@ -102,13 +102,17 @@ export default function AIAnalystPage() {
         projectFindings: data.findings.filter((f) => f.projectId === project.id),
       });
       setCurrentId(res.id);
-      toast.success("Analysis ready", { description: "Advisory only. A person still makes the decision.", action: { label: "View", onClick: () => document.getElementById("ai-answer")?.scrollIntoView({ behavior: "smooth", block: "start" }) } });
+      toast.success("Analysis ready", { description: "Advisory only. A person still makes the decision." });
     } catch (e) {
       toast.error("Could not run the analysis", { description: (e as Error).message });
     } finally {
       setBusy(false);
     }
   };
+
+  React.useEffect(() => {
+    if (currentId && !busy) document.getElementById("ai-answer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [currentId, busy]);
 
   if (!can(user?.role, "use_ai"))
     return (

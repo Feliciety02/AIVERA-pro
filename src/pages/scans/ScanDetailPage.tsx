@@ -30,7 +30,7 @@ export default function ScanDetailPage() {
   const lookups = useLookups();
   const scan = useDataStore((s) => s.scans.find((x) => x.id === scanId));
   useDocumentTitle(scan?.code ?? "Scan");
-  const { results, findings } = useDataStore(useShallow((s) => ({ results: s.scanResults, findings: s.findings })));
+  const { results, findings, analyses } = useDataStore(useShallow((s) => ({ results: s.scanResults, findings: s.findings, analyses: s.aiAnalyses })));
   const [cancelOpen, setCancelOpen] = React.useState(false);
   if (!scan)
     return (
@@ -43,6 +43,9 @@ export default function ScanDetailPage() {
   const scanResults = results.filter((r) => r.scanId === scan.id);
   const scanFindings = findings.filter((f) => f.scanId === scan.id);
   const pendingFindings = scanFindings.filter(awaitsReview);
+  const scanAnalysis = analyses
+    .filter((a) => a.scanId === scan.id && a.mode === "scan_interpretation" && !a.findingId)
+    .sort((a, b) => b.generatedAt.localeCompare(a.generatedAt))[0];
   const targetPending = findings.filter((f) => f.targetId === scan.targetId && awaitsReview(f)).length;
   const running = scan.status === "running" || scan.status === "queued";
   const skippedCount = scanResults.reduce((sum, result) => sum + Number(/(\d+) item\(s\) skipped by scope/.exec(result.summary)?.[1] ?? 0), 0);
@@ -74,19 +77,13 @@ export default function ScanDetailPage() {
       />
 
       <DetailLayout
+        mainFirstOnMobile={scan.status === "completed"}
         aside={
           <>
             <SidePanel tone="primary" title="Status">
               <ScanProgress scan={displayScan} stages={false} />
               {scan.errorMessage && <p className="rounded-md border border-sev-critical/30 bg-sev-critical/5 px-3 py-2 text-xs text-sev-critical">{scan.errorMessage}</p>}
               <div className="space-y-2">
-                {scanFindings.length > 0 && (
-                  <Button className="w-full" asChild>
-                    <Link to={pendingFindings.length ? `/findings?scan=${scan.id}&status=unverified` : `/findings?scan=${scan.id}`}>
-                      <ShieldAlert /> {pendingFindings.length ? `Review ${pendingFindings.length} finding${pendingFindings.length === 1 ? "" : "s"}` : "View findings"}
-                    </Link>
-                  </Button>
-                )}
                 {/* Demo simulations run step by step in the browser, so they can be paused, continued or stopped. */}
                 {canDemo && !IS_API && scan.status === "paused" && (
                   <Button className="w-full" onClick={() => void scanService.resume(scan.id, (count) => toast.success(`Practice scan ${scan.code} finished`, { description: `${count} practice finding${count === 1 ? "" : "s"} to review.`, action: toastLink(`/findings?scan=${scan.id}`, "Review") })).then(() => toast("Simulation continued"))}>
@@ -105,10 +102,10 @@ export default function ScanDetailPage() {
                     </Button>
                   </div>
                 )}
-                {scan.status === "completed" && can(user?.role, "use_ai") && (
+                {scan.status === "completed" && !scanAnalysis && can(user?.role, "use_ai") && (
                   <Button variant="outline" size="sm" className="w-full" asChild>
                     <Link to={`/ai-analyst?scan=${scan.id}&mode=scan_interpretation`}>
-                      <Bot /> Explain these results with AI
+                      <Bot /> Ask AI about these results
                     </Link>
                   </Button>
                 )}
@@ -132,6 +129,44 @@ export default function ScanDetailPage() {
         }
         main={
           <>
+            {scan.status === "completed" && (
+              <ContentCard title="Scan result">
+                <div className="space-y-3 text-sm">
+                  <p className="font-medium">
+                    {pendingFindings.length
+                      ? `${pendingFindings.length} finding${pendingFindings.length === 1 ? "" : "s"} need${pendingFindings.length === 1 ? "s" : ""} your review.`
+                      : scanFindings.length
+                        ? `${scanFindings.length} finding${scanFindings.length === 1 ? "" : "s"} recorded; none waiting for review.`
+                        : "No new findings were saved from the completed checks."}
+                  </p>
+                  {scanAnalysis ? (
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">AI summary · advisory</p>
+                      <p>{scanAnalysis.interpretation}</p>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      {scan.dataOrigin === "simulated" ? "Practice results use sample data; AI analysis is available on request." : "No AI summary is available for this scan."}
+                    </p>
+                  )}
+                  {!scanFindings.length && <p className="text-xs text-muted-foreground">A clean result here does not prove the whole website is secure.</p>}
+                  <div className="flex flex-wrap gap-2">
+                    {scanFindings.length > 0 && (
+                      <Button size="sm" asChild>
+                        <Link to={pendingFindings.length ? `/findings?scan=${scan.id}&status=unverified` : `/findings?scan=${scan.id}`}>
+                          <ShieldAlert /> {pendingFindings.length ? "Review findings" : "View findings"}
+                        </Link>
+                      </Button>
+                    )}
+                    {scanAnalysis && can(user?.role, "use_ai") && (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to={`/ai-analyst?scan=${scan.id}&mode=scan_interpretation`}><Bot /> Full AI analysis</Link>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </ContentCard>
+            )}
             {scan.dataOrigin === "simulated" && (running || scan.status === "paused") && (
               <ContentCard title="Progress">
                 <ScanProgress scan={scan} />

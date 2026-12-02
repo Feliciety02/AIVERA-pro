@@ -106,32 +106,30 @@ function findingAnalysis(req: AIAnalysisRequest): AIAnalysis {
 function scanAnalysis(req: AIAnalysisRequest): AIAnalysis {
   const scan = req.scan!;
   const results = req.scanResults ?? [];
-  const total = results.reduce((n, r) => n + r.itemsFound, 0);
   const kind = scan.dataOrigin === "simulated" ? "practice scan" : scan.dataOrigin === "imported" ? "imported scan" : "scan";
-  const perTool = results.filter((r) => r.itemsFound > 0).map((r) => `${r.itemsFound} from ${TOOL_META[r.tool].label}`);
-  // Severity mix of the findings this scan produced, highest first, when they are known.
   const found = (req.projectFindings ?? []).filter((f) => f.scanId === scan.id);
+  const pending = found.filter((f) => f.verificationStatus === "pending" || f.verificationStatus === "needs_review");
+  const top = [...pending].sort((a, b) => SEVERITY_META[b.severity].rank - SEVERITY_META[a.severity].rank)[0];
   const mix = (Object.keys(SEVERITY_META) as (keyof typeof SEVERITY_META)[])
     .sort((a, b) => SEVERITY_META[b].rank - SEVERITY_META[a].rank)
-    .map((sev) => ({ sev, n: found.filter((f) => f.severity === sev).length }))
+    .map((sev) => ({ sev, n: pending.filter((f) => f.severity === sev).length }))
     .filter((x) => x.n > 0)
     .map((x) => `${x.n} ${SEVERITY_META[x.sev].label.toLowerCase()}`);
-  const interpretation =
-    total === 0
-      ? `This ${kind} found nothing that needs review.`
-      : `This ${kind} found ${plural(total, "possible issue")}${perTool.length > 1 ? `: ${listJoin(perTool)}` : perTool.length ? `, all ${perTool[0]!.replace(/^\d+ /, "")}` : ""}.${mix.length ? ` By severity: ${listJoin(mix)}.` : ""} None of them is confirmed until a tester reviews it.`;
+  const interpretation = pending.length
+    ? `This ${kind} produced ${plural(pending.length, "observation")} awaiting review${mix.length ? ` (${listJoin(mix)})` : ""}. Start with ${top!.title}; its reported severity is ${top!.severity}, but it is not confirmed until a tester checks the evidence.`
+    : found.length
+      ? `This ${kind} has ${plural(found.length, "recorded finding")} and none is awaiting review. Check the recorded decisions before using them in a report.`
+      : `The completed checks saved no new findings. That is a useful result for the pages and tests covered, but it does not prove the whole website is secure.`;
   return {
     ...base(req, `Scan result interpretation, ${scan.code}`),
     interpretation,
-    explanation: "Scan output lists indicators, not confirmed vulnerabilities. Each indicator must be reviewed against its evidence and reproduced manually before being confirmed.",
-    potentialImpact: "Depends on verification outcome of individual findings.",
-    recommendations: [
-      "Review high-severity indicators first.",
-      "Discard indicators outside the approved scope.",
-      scan.dataOrigin === "simulated" ? "These are practice results, so they can't be used as real evidence." : scan.dataOrigin === "imported" ? "Cross-check imported results with the tool's original report." : "Confirm each result by hand before reporting it.",
-    ],
-    verificationSteps: ["Open each linked finding on the Findings page.", "Mark evidence reviewed and record a verification decision."],
-    reasoning: results.map((r) => `${TOOL_META[r.tool].label} reported ${plural(r.itemsFound, "item")}.`),
+    explanation: top ? `${top.title} is an observation from ${top.sourceTool === "manual" ? "a manual test" : TOOL_META[top.sourceTool].label}. The tester needs to check its evidence and reproduce it inside the approved scope.` : "The result describes only the checks that completed. Review their coverage before drawing wider conclusions.",
+    potentialImpact: top ? `If confirmed, ${top.impact || "the impact depends on what the tester can verify."}` : "No confirmed impact follows from this scan result alone.",
+    recommendations: top
+      ? [`Review the evidence for ${top.code} first because it has the highest reported severity.`, `Confirm or reject ${top.code} before treating it as a vulnerability.`]
+      : ["Review the recorded scan coverage before concluding that no further testing is needed."],
+    verificationSteps: top ? [`Open ${top.code} from this scan and inspect its evidence.`, "Reproduce the observation within the approved scope, then record a verification decision."] : ["Check which tools and pages were covered by this scan."],
+    reasoning: top ? [`${plural(pending.length, "observation")} still await a human decision.`, ...results.filter((r) => r.itemsFound > 0).slice(0, 2).map((r) => `${TOOL_META[r.tool].label} recorded ${plural(r.itemsFound, "item")}.`)] : [`${results.length} of ${scan.config.tools.length} selected checks returned output.`, "No new finding was saved by these checks."],
     suggestedSeverity: undefined,
   };
 }

@@ -82,10 +82,14 @@ Rules:
 - Do not invent CVE IDs, versions, endpoints, or evidence that is not in the context.
 - Values shown as [REDACTED ...] were removed on purpose; do not ask for them.
 - Be concise and practical. Write for a security assessor and a developer.
+- Lead with what happened, why it matters, and the next useful decision. Explain security terms in plain language.
+- Use the reasoning field for up to three evidence-backed key insights, including a pattern or possible common cause only when the supplied results support it. Include a normal or reassuring observation when one is supported; do not imply that a limited check proves the website is secure.
+- Give specific recommendations tied to the supplied result. State why each action helps. Do not add generic advice to fill the list.
+- Clearly separate confirmed findings from unverified tool observations, assumptions, and evidence gaps. Prioritize only when the evidence supports a priority.
 - Write natural sentences. Never copy raw tool summaries, scan codes in brackets, ALL-CAPS labels or forms like "item(s)" / "finding(s)": write "1 finding" or "3 findings".`;
 
 const TASK: Record<AIMode, string> = {
-  scan_interpretation: "Interpret this scan output: what it indicates, which items deserve attention first and why, likely false positives, and what to verify manually.",
+  scan_interpretation: "Interpret this scan output. In interpretation, state the overall result and the single most useful next action in plain language. Explain the highest-priority observation and any relationship between tool results only when supported by the output. Mention useful normal results if present. Put likely false positives, uncertainty, and manual checks in the supporting fields. Treat all findings as unverified until a person decides.",
   vulnerability_explanation: "Explain this potential vulnerability in plain language: what it is, why it matters for this application, and how an attacker might abuse it if it is real.",
   risk_prioritization: "Prioritize the risk of this finding: give a suggested severity with justification based on exposure, exploitability and impact in this context, and say how urgently it should be handled.",
   remediation: "Recommend concrete remediation steps for developers and system owners, most effective first, including how to confirm the fix during a retest.",
@@ -96,13 +100,13 @@ const TASK: Record<AIMode, string> = {
 const outputSchema = {
   type: "object",
   properties: {
-    interpretation: { type: "string", description: "Main answer for the requested task (2-5 sentences)." },
-    explanation: { type: "string", description: "Supporting explanation in plain language." },
+    interpretation: { type: "string", description: "Concise overall assessment: what happened, what it means, and the next decision (2-3 short sentences)." },
+    explanation: { type: "string", description: "Why the result matters, in plain language; explain only supported implications." },
     suggestedSeverity: { type: "string", enum: ["critical", "high", "medium", "low", "info", "none"], description: "Suggested severity, or none if not applicable." },
-    potentialImpact: { type: "string" },
-    recommendations: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 8 },
+    potentialImpact: { type: "string", description: "Potential concern and implication if supported; otherwise say what remains unknown." },
+    recommendations: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 5, description: "Prioritized, result-specific actions, each with a brief reason why it helps." },
     verificationSteps: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 8 },
-    reasoning: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 8, description: "Key points from the context that support the answer." },
+    reasoning: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3, description: "Evidence-backed key insights or supported patterns, including a normal observation when relevant." },
     confidence: { type: "string", enum: ["low", "medium", "high"] },
     evidenceGaps: { type: "string", description: "What evidence is missing or ambiguous; empty string if none." },
   },
