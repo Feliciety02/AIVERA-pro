@@ -41,9 +41,11 @@ async function capture(page, item) {
       throw new Error(`${item.role} ${item.route} rendered an error page`);
     }
   }
+  if (item.focus) await page.locator(item.focus).scrollIntoViewIfNeeded();
   const file = join(output, item.file);
   await page.screenshot({ path: file, animations: "disabled", caret: "hide" });
-  return { ...item, sha256: await sha256(file) };
+  const { focus: _focus, ...record } = item;
+  return { ...record, sha256: await sha256(file) };
 }
 
 await mkdir(output, { recursive: true });
@@ -81,6 +83,22 @@ try {
       });
       manifest.push(item);
       process.stdout.write(`${item.file}\n`);
+    }
+    if (id === "assessor") {
+      await page.goto(new URL("/dashboard", baseUrl).href, { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Run practice scan" }).click();
+      await page.waitForURL(/\/scans\/[^/]+$/);
+      const scanRoute = new URL(page.url()).pathname;
+      await page.getByRole("heading", { name: "Scan result" }).waitFor({ timeout: 30000 });
+      await page.goto(new URL(`/ai-analyst?scan=${scanRoute.split("/").at(-1)}&mode=scan_interpretation`, baseUrl).href, { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Analyse", exact: true }).click();
+      await page.locator("#ai-answer").waitFor({ timeout: 15000 });
+      const item = await capture(page, { role, label: "Completed scan", route: scanRoute, file: "assessor-11-completed-scan.png" });
+      manifest.push(item);
+      process.stdout.write(`${item.file}\n`);
+      const aiItem = await capture(page, { role, label: "AI explanation", route: `/ai-analyst?scan=${scanRoute.split("/").at(-1)}&mode=scan_interpretation`, file: "assessor-12-ai-explanation.png", focus: "#ai-answer" });
+      manifest.push(aiItem);
+      process.stdout.write(`${aiItem.file}\n`);
     }
     // Switching roles through the account chooser records the actual demo persona.
   }

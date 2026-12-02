@@ -1,5 +1,5 @@
 {
-  "capturedOn": "2026-12-01",
+  "capturedOn": "2026-12-02",
   "mode": "browser demo, synthetic data",
   "viewport": "1440x900",
   "images": [
@@ -36,21 +36,21 @@
       "label": "Analytics",
       "route": "/analytics",
       "file": "administrator-02-analytics.png",
-      "sha256": "4932c474be3e917c90daa91167f6c6c06fd42b3c5f8c99196b57dc26e0c008e4"
+      "sha256": "7c57394bf0b1d6597ec6563dbdcb8438a35a84b1eb331f66f83f1173512b09b1"
     },
     {
       "role": "Administrator",
       "label": "Projects",
       "route": "/projects",
       "file": "administrator-03-projects.png",
-      "sha256": "61e847175258fda4583617ae7de024cad1000c67acccb73c43e55adc50b43bf9"
+      "sha256": "2429c8ccf80950c2c74a91899e60657e04eaa610ebf48051dd5c4964388f81e1"
     },
     {
       "role": "Administrator",
       "label": "Websites",
       "route": "/targets",
       "file": "administrator-04-websites.png",
-      "sha256": "b23c8a4056e25a01c97efbc4f162aa0d9d864396e860691bc81aeac7b9a091e4"
+      "sha256": "1eb81134f16464d7b12ef7dcd1c0bb2735bc51af0024bb4d2233b5ad79b10a8b"
     },
     {
       "role": "Administrator",
@@ -71,7 +71,7 @@
       "label": "Findings",
       "route": "/findings",
       "file": "administrator-07-findings.png",
-      "sha256": "1fa1ae3d40533455bf44886c3b8e4c135f7888ab0c0481b2e341e5e0bba5e4c5"
+      "sha256": "ca05fc32ce318e63dd82b061da28aec1bc81e4afa8a7a86edb969234da876f89"
     },
     {
       "role": "Administrator",
@@ -92,14 +92,14 @@
       "label": "Activity log",
       "route": "/activity",
       "file": "administrator-10-activity-log.png",
-      "sha256": "8361e0d38c7769060654b9c1671bd69860b3f3df5417733460983cd6b56df857"
+      "sha256": "9469bc985c44e553250483831851efffbbe5f67d0736ae9b2f691ddc8d26115f"
     },
     {
       "role": "Administrator",
       "label": "Users",
       "route": "/users",
       "file": "administrator-11-users.png",
-      "sha256": "da2050311449119edb134523a1db0b79f0a28a72879304a17d12a354fb1a4eb0"
+      "sha256": "4e21078ecdd701a3c148c8b410659709ee89d36576e464e3d769ea31ca382555"
     },
     {
       "role": "Administrator",
@@ -127,21 +127,21 @@
       "label": "Analytics",
       "route": "/analytics",
       "file": "assessor-02-analytics.png",
-      "sha256": "c6e3f27f45b48446f27d182dea5124093e1b59980fecd002b6d148329e266f3a"
+      "sha256": "c5fb4e2177dabb6ba2c0c886ac52fd9347e5a65056f4260b93f98819cec5282b"
     },
     {
       "role": "Security Tester",
       "label": "Projects",
       "route": "/projects",
       "file": "assessor-03-projects.png",
-      "sha256": "0e571da97703a40ac5b279e884d8d9e5133dc5f0f448e45f0d4019355179e5c9"
+      "sha256": "610e2b794a200d17441c735e2830b9a3043f96b2037a39591265a9f9454da610"
     },
     {
       "role": "Security Tester",
       "label": "Websites",
       "route": "/targets",
       "file": "assessor-04-websites.png",
-      "sha256": "d20a8ef8b40d886922b0e96ab5e15f17442aea80deeb435ff1328d391899cfff"
+      "sha256": "ac4708c3bc77bc299cf2cadf18126c6ec8fd9d9556fbae8e426401a7e934617b"
     },
     {
       "role": "Security Tester",
@@ -186,39 +186,53 @@
       "sha256": "c7bd62d1e07b5f4aef2c0892c5d052268359aa98388e9aa4994c9619b29bcff1"
     },
     {
+      "role": "Security Tester",
+      "label": "Completed scan",
+      "route": "/scans/scn-mx5knk3k7p2wp",
+      "file": "assessor-11-completed-scan.png",
+      "sha256": "c49921ad961ea7d1c38c5ae1529fb9912620a91fecaec4b472ed4fb30eed307b"
+    },
+    {
+      "role": "Security Tester",
+      "label": "AI explanation",
+      "route": "/ai-analyst?scan=scn-mx5knk3k7p2wp&mode=scan_interpretation",
+      "file": "assessor-12-ai-explanation.png",
+      "sha256": "0c4d32f5c93ff05d3b45ec08e6cde15e99542991c3651eef8271c69328510fc0"
+    },
+    {
       "role": "Website Owner",
       "label": "Home",
       "route": "/dashboard",
       "file": "website-owner-01-home.png",
-      "sha256": "22618e0d42fdcfe6fdfc0c8c043620b9bd769e3185ec81cfd481b1cc0952993d"
+      "sha256": "c3c37204ece2ee7fe0f137865196d96077a6bded485379c1e51c8aabf2f3a3c5"
     },
     {
       "role": "Website Owner",
       "label": "My websites",
       "route": "/targets",
       "file": "website-owner-02-my-websites.png",
-      "sha256": "8ea0768b91e5685e0f5bf223abe17aff0575d3eea259b5a2a287890500843c28"
+      "sha256": "dd41442492d1baece0bd6c766ca7e6433aafa43fe1e9025169de2164975ddc3d"
     },
     {
       "role": "Website Owner",
       "label": "My fixes",
       "route": "/remediation",
       "file": "website-owner-03-my-fixes.png",
-      "sha256": "d0de376586bf9daf622a67283882295fb67ef2f037bdc93702939b3349ecb2cc"
+      "sha256": "7c11dceb0ce956ed881c0a384e4ae8fd21b81eb202095f135b89fc367db05324"
     },
     {
       "role": "Website Owner",
       "label": "Reports",
       "route": "/reports",
       "file": "website-owner-04-reports.png",
-      "sha256": "399737bb47f9fdd2e6389ed631a79b16f5793470fa88f0b60fdaa0bb4221f693"
+      "sha256": "5e1c8aa318d51fc1047c1bd646eb63d05bf75e3a2c724fad289f2afdbfa72d11"
     },
     {
       "role": "Website Owner",
       "label": "Settings",
       "route": "/settings",
       "file": "website-owner-05-settings.png",
-      "sha256": "a019425bd84b4d392b303715dff7dbbeda29a3372298452cc7db67ec7ebad6c0"
+      "sha256": "36fa3dab171bc3b582d04244f833bbedf694acaabf8c1b090bac921ffb467d48"
     }
   ]
 }
