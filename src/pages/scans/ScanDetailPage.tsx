@@ -22,7 +22,8 @@ import { can } from "@/lib/permissions";
 import { IS_API, scanService } from "@/services";
 import { urlScopeVerdict } from "@/features/imports/parsers";
 import { awaitsReview } from "@/features/scanLifecycle";
-import { reviewQueueUrl } from "@/features/scanQueue";
+import { firstPendingForScan, reviewDestinationForScan, reviewQueueUrl } from "@/features/scanQueue";
+import { workflowUrl } from "@/features/workflowContext";
 
 export default function ScanDetailPage() {
   const { scanId } = useParams();
@@ -43,12 +44,15 @@ export default function ScanDetailPage() {
   const scanResults = results.filter((r) => r.scanId === scan.id);
   const scanFindings = findings.filter((f) => f.scanId === scan.id);
   const pendingFindings = scanFindings.filter(awaitsReview);
+  const firstPending = firstPendingForScan(scan.id, findings);
   const scanAnalysis = analyses
     .filter((a) => a.scanId === scan.id && a.mode === "scan_interpretation" && !a.findingId)
     .sort((a, b) => b.generatedAt.localeCompare(a.generatedAt))[0];
   const targetPending = findings.filter((f) => f.targetId === scan.targetId && awaitsReview(f)).length;
   const running = scan.status === "running" || scan.status === "queued";
   const skippedCount = scanResults.reduce((sum, result) => sum + Number(/(\d+) item\(s\) skipped by scope/.exec(result.summary)?.[1] ?? 0), 0);
+  const checksRun = new Set(scanResults.map((result) => result.tool)).size;
+  const checksSkipped = Math.max(0, scan.config.tools.length - checksRun);
   const pageScope = target ? urlScopeVerdict(target.url, target) : null;
   const displayScan = scan.status === "completed" && !scanFindings.length && scan.stage === "Awaiting assessor verification"
     ? { ...scan, stage: skippedCount ? "Review skipped observations" : "No findings to review" } : scan;
@@ -60,7 +64,7 @@ export default function ScanDetailPage() {
       <PageHeader
         eyebrow={
           <>
-            <Link to="/scans" className="hover:text-foreground">Scans</Link>
+            <Link to={workflowUrl("/scans", scan.targetId)} className="hover:text-foreground">Back to scans</Link>
             <span>/</span>
             <span className="font-mono">{scan.code}</span>
           </>
@@ -132,12 +136,16 @@ export default function ScanDetailPage() {
             {scan.status === "completed" && (
               <ContentCard title="Scan result">
                 <div className="space-y-3 text-sm">
-                  <p className="font-medium">
+                  <p className="font-medium" role="status" aria-live="polite">
                     {pendingFindings.length
                       ? `${pendingFindings.length} finding${pendingFindings.length === 1 ? "" : "s"} need${pendingFindings.length === 1 ? "s" : ""} your review.`
                       : scanFindings.length
-                        ? `${scanFindings.length} finding${scanFindings.length === 1 ? "" : "s"} recorded; none waiting for review.`
-                        : "No new findings were saved from the completed checks."}
+                        ? "All findings from this scan have been reviewed."
+                        : "No findings to review from the completed checks."}
+                  </p>
+                  <p className="text-xs text-muted-foreground" aria-label="Scan coverage">
+                    {checksRun} of {scan.config.tools.length} checks ran · {checksSkipped} skipped · {pendingFindings.length} findings unverified
+                    {scanResults.some((result) => result.coverage?.partial) && " · Some checks had partial coverage"}
                   </p>
                   {scanAnalysis ? (
                     <div className="space-y-1">
@@ -151,13 +159,11 @@ export default function ScanDetailPage() {
                   )}
                   {!scanFindings.length && <p className="text-xs text-muted-foreground">A clean result here does not prove the whole website is secure.</p>}
                   <div className="flex flex-wrap gap-2">
-                    {scanFindings.length > 0 && (
-                      <Button size="sm" asChild>
-                        <Link to={pendingFindings.length ? `/findings?scan=${scan.id}&status=unverified` : `/findings?scan=${scan.id}`}>
-                          <ShieldAlert /> {pendingFindings.length ? "Review findings" : "View findings"}
-                        </Link>
-                      </Button>
-                    )}
+                    <Button size="sm" variant={firstPending ? "default" : "outline"} asChild>
+                      <Link to={reviewDestinationForScan(scan, findings)}>
+                        <ShieldAlert /> {firstPending ? "Review next finding" : "View all findings"}
+                      </Link>
+                    </Button>
                     {scanAnalysis && can(user?.role, "use_ai") && (
                       <Button size="sm" variant="outline" asChild>
                         <Link to={`/ai-analyst?scan=${scan.id}&mode=scan_interpretation`}><Bot /> Full AI analysis</Link>
@@ -175,7 +181,7 @@ export default function ScanDetailPage() {
 
             <ContentCard title="Findings" count={scanFindings.length} action={scanFindings.length > 0 && <span className="text-xs text-muted-foreground">Unverified until a person decides</span>}>
               {scanFindings.length ? (
-                <div className="-mx-2 space-y-0.5">{scanFindings.map((f) => <FindingRow key={f.id} finding={f} target={target?.name} />)}</div>
+                <div className="-mx-2 space-y-0.5">{scanFindings.map((f) => <FindingRow key={f.id} finding={f} target={target?.name} to={workflowUrl(`/findings/${f.id}`, scan.targetId, scan.id)} />)}</div>
               ) : (
                 <EmptyState compact
                   title={running ? "Scan in progress…" : scan.status === "failed" ? "Scan did not finish" : skippedCount ? "No findings saved from these results" : "No new findings from these checks"}

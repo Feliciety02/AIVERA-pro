@@ -36,7 +36,7 @@ export function FactList({ items }: { items: ({ label: string; value: React.Reac
         return (
           <div key={label} className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0">
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 text-right break-words">{value}</dd>
+            <dd className="min-w-0 text-right break-words [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">{value}</dd>
           </div>
         );
       })}

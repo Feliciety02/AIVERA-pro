@@ -2,6 +2,7 @@ import * as React from "react";
 import { DIALOG_GUIDES } from "@/features/dialogGuides";
 import { DialogGuide } from "@/components/shared/DialogGuide";
 import { Link, useSearchParams } from "react-router";
+import { workflowUrl } from "@/features/workflowContext";
 import { useShallow } from "zustand/react/shallow";
 import { AlarmClock, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardCheck, ExternalLink, Loader2, Play, RotateCcw, ShieldAlert, ShieldCheck, ShieldOff, UserRound, Wrench, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ const noteOptions = (a: Action | null): string[] => {
 
 type Action = { kind: "status"; to: RemediationStatus; title: string; description: string; requireNote: boolean } | { kind: "retest"; result: "passed" | "failed" };
 
-function TaskDetail({ task, finding }: { task: RemediationTask; finding?: VulnerabilityFinding }) {
+function TaskDetail({ task, finding, contextTarget, contextScan }: { task: RemediationTask; finding?: VulnerabilityFinding; contextTarget?: string | null; contextScan?: string | null }) {
   const lookups = useLookups();
   const user = useCurrentUser();
   // Who may do what with this fix (the server checks the same rules).
@@ -186,7 +187,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
                 <pre className="max-h-48 overflow-auto border-t border-primary/20 px-3 py-2 whitespace-pre-wrap break-all text-xs text-foreground/80">{recheckEvidence.content}</pre>
               </details>
             ) : task.autoRetestEvidenceId && finding ? (
-              <Link className="mt-2 inline-block text-sm font-medium text-primary underline" to={`/findings/${finding.id}#${task.autoRetestEvidenceId}`}>View recheck evidence</Link>
+              <Link className="mt-2 inline-block text-sm font-medium text-primary underline" to={`${workflowUrl(`/findings/${finding.id}`, contextTarget, contextScan)}#${task.autoRetestEvidenceId}`}>View recheck evidence</Link>
             ) : null}
             {canRetest && affectedPage && (
               <a className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline" href={affectedPage} target="_blank" rel="noopener noreferrer">
@@ -218,7 +219,7 @@ function TaskDetail({ task, finding }: { task: RemediationTask; finding?: Vulner
           <Tile icon={UserRound} label="Owner">{lookups.users[task.ownerId]?.name ?? "Unassigned"}</Tile>
           <Tile icon={CalendarClock} label="Due">{formatDate(task.dueDate)}</Tile>
           <Tile icon={ShieldAlert} label="Finding">
-            {finding ? <Link className="hover:text-primary" to={`/findings/${finding.id}`}>{finding.code} · {VERIFICATION_STATUS[finding.verificationStatus].label}</Link> : "N/A"}
+            {finding ? <Link className="hover:text-primary" to={workflowUrl(`/findings/${finding.id}`, contextTarget ?? finding.targetId, contextScan ?? finding.scanId)}>{finding.code} · {VERIFICATION_STATUS[finding.verificationStatus].label}</Link> : "N/A"}
           </Tile>
           {task.retestRequired ? (
             <Tile icon={ClipboardCheck} label="Retest">{retestText}{task.retestAssigneeId && <span className="block text-xs font-normal text-muted-foreground">by {retestBy}</span>}</Tile>
@@ -340,10 +341,16 @@ export default function RemediationPage() {
   const [formFinding, setFormFinding] = React.useState<VulnerabilityFinding | null>(null);
   const selectedId = params.get("task");
   const selected = tasks.find((t) => t.id === selectedId);
+  const contextTarget = params.get("target");
+  const contextScan = params.get("scan");
+  const scopedTasks = React.useMemo(() => tasks.filter((task) => {
+    const finding = findingById[task.findingId];
+    return (!contextTarget || finding?.targetId === contextTarget) && (!contextScan || finding?.scanId === contextScan);
+  }), [tasks, findingById, contextTarget, contextScan]);
 
   const rows = React.useMemo(
     () =>
-      tasks.filter((t) => {
+      scopedTasks.filter((t) => {
         const d = daysUntil(t.dueDate);
         return (
           (status === ALL || t.status === status) &&
@@ -353,12 +360,12 @@ export default function RemediationPage() {
           (!q || [t.title, t.code].some((x) => x.toLowerCase().includes(q.toLowerCase())))
         );
       }),
-    [tasks, status, sev, owner, overdueOnly, q],
+    [scopedTasks, status, sev, owner, overdueOnly, q],
   );
 
-  const overdue = tasks.filter((t) => !isClosed(t.status) && (daysUntil(t.dueDate) ?? 0) < 0).length;
-  const closed = tasks.filter((t) => isClosed(t.status)).length;
-  const eligible = findings.filter((f) => f.verificationStatus === "confirmed" && !tasks.some((t) => t.findingId === f.id && !isClosed(t.status)));
+  const overdue = scopedTasks.filter((t) => !isClosed(t.status) && (daysUntil(t.dueDate) ?? 0) < 0).length;
+  const closed = scopedTasks.filter((t) => isClosed(t.status)).length;
+  const eligible = findings.filter((f) => (!contextTarget || f.targetId === contextTarget) && (!contextScan || f.scanId === contextScan) && f.verificationStatus === "confirmed" && !tasks.some((t) => t.findingId === f.id && !isClosed(t.status)));
 
   const openTask = (id: string | null) => {
     const n = new URLSearchParams(params);
@@ -372,15 +379,16 @@ export default function RemediationPage() {
     <ContentContainer wide>
       <PageHeader
         title={isOwner ? "My fixes" : "Fixes"}
+        eyebrow={selected && findingById[selected.findingId] ? <Link to={workflowUrl(`/findings/${selected.findingId}`, findingById[selected.findingId]!.targetId, contextScan ?? findingById[selected.findingId]!.scanId)} className="hover:text-foreground">Back to finding</Link> : contextScan ? <Link to={workflowUrl(`/scans/${contextScan}`, contextTarget)} className="hover:text-foreground">Back to scan</Link> : contextTarget ? <Link to={`/targets/${contextTarget}`} className="hover:text-foreground">Back to website</Link> : undefined}
         actions={canEdit && <AddButton onClick={() => setPickOpen(true)}>New task</AddButton>}
       />
       {/* One line instead of six counters. */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm">
-        <span><span className="font-semibold tabular-nums">{tasks.length - closed}</span> open</span>
+        <span><span className="font-semibold tabular-nums">{scopedTasks.length - closed}</span> open</span>
         <span className={cn(overdue > 0 && "text-sev-critical")}><span className="font-semibold tabular-nums">{overdue}</span> overdue</span>
         <span className="flex min-w-40 flex-1 items-center gap-3">
-          <Progress value={percent(closed, tasks.length)} className="flex-1" />
-          <span className="font-semibold tabular-nums text-primary">{percent(closed, tasks.length)}% closed</span>
+          <Progress value={percent(closed, scopedTasks.length)} className="flex-1" />
+          <span className="font-semibold tabular-nums text-primary">{percent(closed, scopedTasks.length)}% closed</span>
         </span>
       </div>
 
@@ -399,8 +407,8 @@ export default function RemediationPage() {
           {rows.length === 0 ? (
             <EmptyState
               icon={Wrench}
-              title={tasks.length ? "No tasks match these filters" : "No fix tasks yet"}
-              description={tasks.length ? "Clear the filters to see every task." : isOwner ? "When a tester confirms a problem on your website, the fix shows up here." : "A task is made for each confirmed problem."}
+              title={scopedTasks.length ? "No tasks match these filters" : "No fix tasks yet"}
+              description={scopedTasks.length ? "Clear the filters to see every task." : contextScan ? "No fix task is linked to this scan yet." : contextTarget ? "No fix task is linked to this website yet." : isOwner ? "When a tester confirms a problem on your website, the fix shows up here." : "A task is made for each confirmed problem."}
             />
           ) : (
           <div className="grid gap-3 md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
@@ -442,7 +450,7 @@ export default function RemediationPage() {
                 <SheetTitle className="break-words leading-snug">{selected.title}</SheetTitle>
                 <SheetDescription className="font-mono">{selected.code}</SheetDescription>
               </SheetHeader>
-              <TaskDetail task={selected} finding={findingById[selected.findingId]} />
+              <TaskDetail task={selected} finding={findingById[selected.findingId]} contextTarget={contextTarget} contextScan={contextScan} />
             </>
           )}
         </SheetContent>

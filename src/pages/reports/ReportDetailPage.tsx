@@ -1,8 +1,9 @@
 import * as React from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { Download, FileCheck2, FilePen, Loader2, Printer, Send, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { workflowUrl } from "@/features/workflowContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ type Decision = "approve" | "return";
 
 export default function ReportDetailPage() {
   const { reportId } = useParams();
+  const [params] = useSearchParams();
   const user = useCurrentUser();
   const lookups = useLookups();
   const report = useDataStore((s) => s.reports.find((r) => r.id === reportId));
@@ -84,7 +86,7 @@ export default function ReportDetailPage() {
         <PageHeader
           eyebrow={
             <>
-              <Link to="/reports" className="hover:text-foreground">Reports</Link>
+              <Link to={workflowUrl("/reports", params.get("target"), params.get("scan"))} className="hover:text-foreground">Back to reports</Link>
               <span>/</span>
               <span className="font-mono">{report.code}</span>
             </>

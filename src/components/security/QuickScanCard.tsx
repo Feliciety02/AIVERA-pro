@@ -9,6 +9,7 @@ import { IS_API, scanService, targetService } from "@/services";
 import { formatRelative } from "@/lib/format";
 import { hasActivity, missingScanActivities, standardScanActivities, toolPermitted, toolsNeedingIsolation, type LiveTool } from "@/features/scanPermissions";
 import { awaitsReview } from "@/features/scanLifecycle";
+import { workflowUrl } from "@/features/workflowContext";
 import { useCurrentUser } from "@/hooks";
 import { can } from "@/lib/permissions";
 import type { Target } from "@/types";
@@ -79,9 +80,9 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
     try {
       const scan = await scanService.runDemoSimulation(
         { name: `${target.name} practice scan`, projectId: target.projectId!, targetId: target.id, config: { tools: ["owasp_zap", "http_inspector"], categories: target.scope.allowedCategories, profile: "baseline", timeLimitMinutes: 10, requestsPerSecond: 2, maxConcurrency: 1, outputFormat: "json", respectExclusions: true, scopeConfirmed: true } },
-        (count) => toast.success(`Practice scan ${scan.code} finished`, { description: `${count} practice finding(s) to review.`, action: { label: "Review", onClick: () => navigate(`/findings?scan=${scan.id}`) } }),
+        (count) => toast.success(`Practice scan ${scan.code} finished`, { description: `${count} practice finding(s) to review.`, action: { label: "Review", onClick: () => navigate(workflowUrl("/findings", target.id, scan.id)) } }),
       );
-      navigate(`/scans/${scan.id}`);
+      navigate(workflowUrl(`/scans/${scan.id}`, target.id));
     } finally {
       setStarting(false);
     }
@@ -97,8 +98,8 @@ export function QuickScanCard({ target, onEditScope, showTargetName, embedded, e
         targetId: target.id,
         config: { tools, categories: target.scope.allowedCategories, profile: "baseline", timeLimitMinutes: 10, requestsPerSecond: 2, maxConcurrency: 1, outputFormat: "json", respectExclusions: true, scopeConfirmed: true },
       });
-      toast.success(`Scan ${scan.code} started`, { description: toAdd.length ? `Added ${quote(toAdd)} to the scope. Results usually arrive in about two minutes.` : "Results usually arrive in about two minutes. AI explains them automatically." });
-      navigate(`/scans/${scan.id}`);
+      toast.success(`Scan ${scan.code} started`, { description: toAdd.length ? `Added ${quote(toAdd)} to the scope. Results usually arrive in about two minutes.` : "Results usually arrive in about two minutes. Review the saved results when it finishes." });
+      navigate(workflowUrl(`/scans/${scan.id}`, target.id));
     } catch (e) {
       toast.error("Could not start the scan", { description: (e as Error).message });
     } finally {

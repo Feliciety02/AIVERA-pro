@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, FileText, Loader2 } from "lucide-react";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
@@ -18,6 +18,7 @@ import { REPORT_STATUS, REPORT_TEMPLATES } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { usePdfExport } from "@/features/reports/useReport";
+import { workflowUrl } from "@/features/workflowContext";
 import type { Report, Severity } from "@/types";
 
 const STATUS_COLOR: Record<string, string> = { draft: "var(--muted-foreground)", in_review: "var(--warning)", final: "var(--success)" };
@@ -41,10 +42,12 @@ export default function ReportsPage() {
 
   // ?new=1 (optionally &project=…) opens the create dialog, so other pages can link straight to it.
   const [params, setParams] = useSearchParams();
+  const contextTarget = params.get("target");
+  const contextScan = params.get("scan");
   const createOpen = canWrite && params.get("new") === "1";
-  const setCreateOpen = (o: boolean) => setParams(o ? { new: "1" } : {}, { replace: true });
+  const setCreateOpen = (o: boolean) => { const next = new URLSearchParams(params); if (o) next.set("new", "1"); else next.delete("new"); setParams(next, { replace: true }); };
 
-  const rows = reports.filter((r) => (status === ALL || r.status === status) && (!q || [r.title, r.code].some((x) => x.toLowerCase().includes(q.toLowerCase()))));
+  const rows = reports.filter((r) => (!contextTarget || r.targetIds.includes(contextTarget)) && (status === ALL || r.status === status) && (!q || [r.title, r.code].some((x) => x.toLowerCase().includes(q.toLowerCase()))));
 
   const columns: ColumnDef<Report, unknown>[] = [
     {
@@ -93,7 +96,7 @@ export default function ReportsPage() {
 
   return (
     <ContentContainer wide>
-      <PageHeader title="Reports" actions={canWrite && <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton>} />
+      <PageHeader title="Reports" eyebrow={contextScan ? <Link to={workflowUrl(`/scans/${contextScan}`, contextTarget)} className="hover:text-foreground">Back to scan</Link> : contextTarget ? <Link to={`/targets/${contextTarget}`} className="hover:text-foreground">Back to website</Link> : undefined} actions={canWrite && <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton>} />
       <Card>
         {reports.length > 0 && (
           <div className="border-b border-border p-3">
@@ -108,10 +111,10 @@ export default function ReportsPage() {
           columns={columns}
           getRowId={(r) => r.id}
           loading={loading}
-          onRowClick={(r) => navigate(`/reports/${r.id}`)}
+          onRowClick={(r) => navigate(workflowUrl(`/reports/${r.id}`, contextTarget, contextScan))}
           initialSorting={[{ id: "createdAt", desc: true }]}
           caption="Reports"
-          empty={<EmptyState icon={FileText} title="No reports yet" description={canWrite ? "Create a project report. It can also record that no vulnerabilities were confirmed." : "Reports appear here once an administrator approves them."} action={canWrite ? <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton> : undefined} />}
+          empty={<EmptyState icon={FileText} title={contextTarget ? "No reports for this website" : "No reports yet"} description={canWrite ? "Create a project report. It can also record that no vulnerabilities were confirmed." : "Reports appear here once an administrator approves them."} action={canWrite ? <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton> : undefined} />}
         />
       </Card>
 

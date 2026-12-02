@@ -63,7 +63,7 @@ export function DialogGuide({ guideKey, steps, inSheet }: { guideKey: string; st
           <p className="text-xs text-muted-foreground">
             Quick guide · Step {index + 1} of {steps.length}
           </p>
-          <button type="button" onClick={close} aria-label="Close guide" className="-mt-1 -mr-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+          <button type="button" onClick={close} aria-label="Close guide" className="-mt-1 -mr-1 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground">
             <X className="size-3.5" />
           </button>
         </div>
@@ -77,7 +77,7 @@ export function DialogGuide({ guideKey, steps, inSheet }: { guideKey: string; st
         <div className="mt-3 flex items-center gap-2">
           <button
             type="button"
-            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+            className="inline-flex min-h-6 items-center text-xs text-muted-foreground hover:text-foreground hover:underline"
             onClick={() => {
               setTutorialsEnabled(false);
               close();

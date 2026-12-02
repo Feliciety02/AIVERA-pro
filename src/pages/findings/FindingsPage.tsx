@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { downloadCSV } from "@/lib/csv";
 import { can } from "@/lib/permissions";
 import { findingService } from "@/services";
+import { workflowUrl } from "@/features/workflowContext";
 import type { VerificationStatus, VulnerabilityFinding } from "@/types";
 
 const STATUS_TONE: Partial<Record<VerificationStatus, string>> = { pending: "text-sev-medium", needs_review: "text-cyan", confirmed: "text-success" };
@@ -154,6 +155,7 @@ export default function FindingsPage() {
     <ContentContainer wide>
       <PageHeader
         title="Findings"
+        eyebrow={params.get("scan") ? <Link to={workflowUrl(`/scans/${params.get("scan")}`, params.get("target"))} className="hover:text-foreground">Back to scan</Link> : params.get("target") ? <Link to={`/targets/${params.get("target")}`} className="hover:text-foreground">Back to website</Link> : undefined}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => exportRows(rows, "aivera-findings.csv")} disabled={!rows.length}>
@@ -214,7 +216,7 @@ export default function FindingsPage() {
               <p className="text-sm font-medium leading-snug">{finding.title}</p>
               <p className="text-xs text-muted-foreground"><span className="font-mono">{finding.code}</span> · {lookups.targets[finding.targetId]?.name ?? "Unknown website"}</p>
               <div className="flex flex-wrap items-center gap-1.5"><SeverityBadge severity={finding.severity} /><StatusBadge status={finding.verificationStatus} map={VERIFICATION_STATUS} /></div>
-              <Button asChild size="sm" variant="outline" className="w-full"><Link to={`/findings/${finding.id}`}>{finding.verificationStatus === "pending" || finding.verificationStatus === "needs_review" ? "Review finding" : "Open finding"}</Link></Button>
+              <Button asChild size="sm" variant="outline" className="w-full"><Link to={workflowUrl(`/findings/${finding.id}`, params.get("target"), params.get("scan"))}>{finding.verificationStatus === "pending" || finding.verificationStatus === "needs_review" ? "Review finding" : "Open finding"}</Link></Button>
             </div>
           )) : <EmptyState icon={ShieldAlert} title="No findings match" description="Clear the filters, or scan a website to find some." compact />}
         </div>
@@ -225,7 +227,7 @@ export default function FindingsPage() {
           rowClassName={(f) => f.verificationStatus === "confirmed" ? "bg-success/6 hover:bg-success/12 focus-visible:bg-success/12 data-[state=selected]:bg-success/15" : ""}
           loading={loading}
           selectable
-          onRowClick={(f) => navigate(`/findings/${f.id}`)}
+          onRowClick={(f) => navigate(workflowUrl(`/findings/${f.id}`, params.get("target"), params.get("scan")))}
           initialSorting={[{ id: "discoveredAt", desc: true }]}
           caption="Findings register"
           bulkActions={(selected, clear) => (
@@ -275,7 +277,7 @@ export default function FindingsPage() {
               </SheetBody>
               <SheetFooter>
                 <Button variant="outline" onClick={() => setPreview(null)}>Close</Button>
-                <Button onClick={() => navigate(`/findings/${preview.id}`)}>
+                <Button onClick={() => navigate(workflowUrl(`/findings/${preview.id}`, params.get("target"), params.get("scan")))}>
                   {preview.verificationStatus === "pending" || preview.verificationStatus === "needs_review" ? <><FileCheck2 /> Open & verify</> : <><FileX2 /> Open finding</>}
                 </Button>
               </SheetFooter>

@@ -80,7 +80,7 @@ export function RemediationForm({ finding, open, onOpenChange, onCreated }: { fi
           <section className="rounded-xl bg-muted/50 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Sparkles className="size-3.5 text-primary" aria-hidden /> Filled in from the finding</p>
-              <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setEditText((v) => !v)}>{editText ? "Done" : "Edit"}</button>
+              <button type="button" className="inline-flex min-h-6 min-w-6 items-center text-xs font-medium text-primary hover:underline" onClick={() => setEditText((v) => !v)}>{editText ? "Done" : "Edit"}</button>
             </div>
             {editText ? (
               <div className="mt-2 space-y-2">
@@ -113,7 +113,7 @@ export function RemediationForm({ finding, open, onOpenChange, onCreated }: { fi
           </Field>
           <Controller control={control} name="retestRequired" render={({ field }) => (
             <label className="flex cursor-pointer items-center gap-3 text-sm">
-              <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+              <Checkbox className="size-6" checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
               Retest before it can be closed <span className="text-xs text-muted-foreground">(recommended)</span>
             </label>
           )} />

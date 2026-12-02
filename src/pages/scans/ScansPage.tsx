@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useShallow } from "zustand/react/shallow";
 import { FileUp, RotateCcw, ScanLine } from "lucide-react";
@@ -21,6 +21,7 @@ import { useCurrentUser, useDocumentTitle, useInitialLoading, useLookups } from 
 import { SCAN_STATUS } from "@/lib/constants";
 import { formatRelative } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { workflowUrl } from "@/features/workflowContext";
 import type { Scan, ScanStatus } from "@/types";
 
 const STATUS_COLOR: Record<ScanStatus, string> = {
@@ -36,6 +37,8 @@ export default function ScansPage() {
   useDocumentTitle("Scans");
   const loading = useInitialLoading();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const targetId = params.get("target");
   const user = useCurrentUser();
   const lookups = useLookups();
   const { scans, findings } = useDataStore(useShallow((s) => ({ scans: s.scans, findings: s.findings })));
@@ -50,10 +53,10 @@ export default function ScansPage() {
     () =>
       scans.filter(
         (s) =>
-          (status === ALL || s.status === status) &&
+          (!targetId || s.targetId === targetId) && (status === ALL || s.status === status) &&
           (!q || [s.name, s.code, lookups.targets[s.targetId]?.name ?? ""].some((f) => f.toLowerCase().includes(q.toLowerCase()))),
       ),
-    [scans, status, q, lookups.targets],
+    [scans, status, q, targetId, lookups.targets],
   );
 
   const columns: ColumnDef<Scan, unknown>[] = [
@@ -86,6 +89,7 @@ export default function ScansPage() {
     <ContentContainer wide>
       <PageHeader
         title="Scans"
+        eyebrow={targetId && lookups.targets[targetId] && <Link to={`/targets/${targetId}`} className="hover:text-foreground">Back to {lookups.targets[targetId].name}</Link>}
         actions={
           can(user?.role, "run_demo_scans") && (
             <>
@@ -109,7 +113,7 @@ export default function ScansPage() {
             <FilterSelect label="Statuses" value={status} onChange={setStatus} options={(Object.keys(SCAN_STATUS) as ScanStatus[]).map((k) => ({ value: k, label: SCAN_STATUS[k].label }))} />
           </FilterBar>
         </div>
-        <DataTable data={rows} columns={columns} getRowId={(s) => s.id} loading={loading} onRowClick={(s) => navigate(`/scans/${s.id}`)} initialSorting={[{ id: "createdAt", desc: true }]} caption="Assessment history" />
+        <DataTable data={rows} columns={columns} getRowId={(s) => s.id} loading={loading} onRowClick={(s) => navigate(workflowUrl(`/scans/${s.id}`, s.targetId))} initialSorting={[{ id: "createdAt", desc: true }]} caption="Assessment history" />
       </Card>
 
       <ToolImportDialog open={importOpen} onOpenChange={setImportOpen} />

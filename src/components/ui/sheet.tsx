@@ -32,7 +32,7 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-4 right-4 rounded-sm p-0.5 text-muted-foreground opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
+        <SheetPrimitive.Close className="absolute top-4 right-4 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
           <X className="size-4" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>

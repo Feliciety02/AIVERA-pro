@@ -111,7 +111,7 @@ export function VerificationDialog({ finding, status, open, onOpenChange, onSave
                 <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Sparkles className="size-3.5 text-primary" aria-hidden /> Notes, filled in automatically
                 </p>
-                <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => setEditing((v) => !v)}>
+                <button type="button" className="inline-flex min-h-6 min-w-6 items-center text-xs font-medium text-primary hover:underline" onClick={() => setEditing((v) => !v)}>
                   {editing ? "Done" : "Edit"}
                 </button>
               </div>
@@ -146,7 +146,7 @@ export function VerificationDialog({ finding, status, open, onOpenChange, onSave
 
             {(needsEvidence || status === "needs_review") && (
               <label htmlFor="v-reviewed" className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
-                <Checkbox id="v-reviewed" checked={reviewed} onCheckedChange={(v) => setReviewed(v === true)} className="mt-0.5" />
+                <Checkbox id="v-reviewed" checked={reviewed} onCheckedChange={(v) => setReviewed(v === true)} className="mt-0.5 size-6" />
                 <span className="text-sm leading-snug">I checked the evidence{needsEvidence ? "" : " (optional)"}</span>
               </label>
             )}

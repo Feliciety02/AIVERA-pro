@@ -57,7 +57,7 @@ export function EvidenceViewer({ evidence, canReview }: { evidence: Evidence[]; 
                   </Button>
                 </Hint>
                 <label className={cn("flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs", e.reviewed ? "border-primary/40 bg-primary/8 text-primary" : "border-border text-muted-foreground", canReview && "cursor-pointer hover:border-primary/40")}>
-                  <Checkbox checked={e.reviewed} disabled={!canReview} onCheckedChange={(v) => { findingService.markEvidenceReviewed(e.id, v === true); toast.success(v ? "Evidence marked reviewed" : "Evidence marked unreviewed"); }} />
+                  <Checkbox className="size-6" checked={e.reviewed} disabled={!canReview} onCheckedChange={(v) => { findingService.markEvidenceReviewed(e.id, v === true); toast.success(v ? "Evidence marked reviewed" : "Evidence marked unreviewed"); }} />
                   I reviewed this
                 </label>
               </span>

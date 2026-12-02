@@ -1,8 +1,9 @@
 import * as React from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleHelp, Loader2, ShieldAlert, ShieldCheck, Sparkles, Undo2, Wrench } from "lucide-react";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { workflowUrl } from "@/features/workflowContext";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/misc";
 import { KeyValue, UserChip } from "@/components/shared/display";
@@ -41,6 +42,7 @@ const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim
  */
 export default function FindingDetailPage() {
   const { findingId } = useParams();
+  const [params] = useSearchParams();
   const user = useCurrentUser();
   const canVerify = can(user?.role, "verify_findings");
   const canAI = can(user?.role, "use_ai");
@@ -120,13 +122,14 @@ export default function FindingDetailPage() {
   const decided = current === "confirmed" || current === "rejected";
 
   // Review order: by finding code. "To review" = no final decision yet.
-  const ordered = all.findings.filter((f) => f.targetId === finding.targetId).sort((a, b) => a.code.localeCompare(b.code));
+  const contextScan = params.get("scan") && params.get("scan") === finding.scanId ? params.get("scan") : undefined;
+  const ordered = all.findings.filter((f) => f.targetId === finding.targetId && (!contextScan || f.scanId === contextScan)).sort((a, b) => a.code.localeCompare(b.code));
   const index = ordered.findIndex((f) => f.id === finding.id);
   const prev = index > 0 ? ordered[index - 1] : undefined;
   const next = index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : undefined;
   const toReview = ordered.filter(awaitsReview);
   const nextToReview = [...ordered.slice(index + 1), ...ordered.slice(0, Math.max(index, 0))].find((f) => f.id !== finding.id && awaitsReview(f));
-  const goTo = (id: string) => navigate(`/findings/${id}`);
+  const goTo = (id: string) => navigate(workflowUrl(`/findings/${id}`, finding.targetId, contextScan));
 
   const aiSeverity = analysis?.suggestedSeverity;
   const aiLine = analysis ? firstSentence(analysis.interpretation || analysis.explanation) : "";
@@ -170,7 +173,7 @@ export default function FindingDetailPage() {
           ) : toReview.length === 0 ? (
             <div className="space-y-2">
               <Button className="w-full" asChild>
-                <Link to="/findings?status=confirmed">Plan remediation <ArrowRight /></Link>
+                <Link to={workflowUrl("/findings?status=confirmed", finding.targetId, contextScan)}>Plan remediation <ArrowRight /></Link>
               </Button>
               <Button className="w-full" variant="outline" asChild>
                 <Link to={`/targets/${finding.targetId}`}>Return to website to scan again</Link>
@@ -178,7 +181,7 @@ export default function FindingDetailPage() {
             </div>
           ) : (
             <Button className="w-full" asChild>
-              <Link to={`/findings?target=${finding.targetId}&status=unverified`}>Continue reviewing <ArrowRight /></Link>
+              <Link to={workflowUrl("/findings?status=unverified", finding.targetId, contextScan)}>Continue reviewing <ArrowRight /></Link>
             </Button>
           )}
         </div>
@@ -274,7 +277,7 @@ export default function FindingDetailPage() {
       <PageHeader
         eyebrow={
           <>
-            <Link to="/findings" className="hover:text-foreground">Findings</Link>
+            <Link to={contextScan ? workflowUrl(`/scans/${contextScan}`, finding.targetId) : workflowUrl("/findings", finding.targetId)} className="hover:text-foreground">{contextScan ? "Back to scan" : "Back to findings"}</Link>
             <span>/</span>
             <span className="font-mono">{finding.code}</span>
           </>
@@ -303,7 +306,7 @@ export default function FindingDetailPage() {
                 </p>
                 {openTask ? (
                   <Button size="sm" variant="outline" className="w-full" asChild>
-                    <Link to={`/remediation?task=${openTask.id}`}><Wrench /> Open fix task</Link>
+                    <Link to={workflowUrl(`/remediation?task=${openTask.id}`, finding.targetId, contextScan)}><Wrench /> Open fix task</Link>
                   </Button>
                 ) : (
                   <Button size="sm" className="w-full" onClick={() => setRemOpen(true)}>
@@ -376,7 +379,7 @@ export default function FindingDetailPage() {
                     <ul className="divide-y divide-border rounded-xl border border-border">
                       {tasks.map((t) => (
                         <li key={t.id}>
-                          <Link to={`/remediation?task=${t.id}`} className="flex items-center gap-3 px-3 py-2 hover:text-primary">
+                          <Link to={workflowUrl(`/remediation?task=${t.id}`, finding.targetId, contextScan)} className="flex items-center gap-3 px-3 py-2 hover:text-primary">
                             <span className="font-mono text-xs">{t.code}</span>
                             <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
                             <StatusBadge status={t.status} map={REMEDIATION_STATUS} />

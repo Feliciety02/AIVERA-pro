@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router";
+import { NavLink, useLocation, useNavigate } from "react-router";
 import { FlaskConical, LayoutGrid, ListChecks, LogOut } from "lucide-react";
 import { useUIStore } from "@/stores/sessionStore";
 import { authService, IS_API } from "@/services";
@@ -10,11 +10,22 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/
 import { NAV, SIMPLE_NAV, navLabel, visibleNav } from "./nav";
 import { BrandWordmark } from "./Brand";
 import { useMyWork } from "@/features/myWork";
+import { workflowUrl } from "@/features/workflowContext";
+import { useDataStore } from "@/stores/dataStore";
 
 function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const user = useCurrentUser();
   const simple = useUIStore((s) => s.simpleMode);
   const waiting = useMyWork().total;
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const targetId = location.pathname.startsWith("/targets/") && !location.pathname.endsWith("/new") ? location.pathname.split("/")[2] : null;
+  const findingId = location.pathname.startsWith("/findings/") ? location.pathname.split("/")[2] : null;
+  const finding = useDataStore((s) => s.findings.find((item) => item.id === findingId));
+  const scan = params.get("scan") ?? (location.pathname.startsWith("/scans/") ? location.pathname.split("/")[2] : null) ?? finding?.scanId;
+  const scanTarget = useDataStore((s) => s.scans.find((item) => item.id === scan)?.targetId);
+  const target = params.get("target") ?? targetId ?? scanTarget ?? finding?.targetId;
+  const contextualRoute = (path: string) => ["/scans", "/findings", "/remediation", "/reports"].includes(path) ? workflowUrl(path, target, scan) : path;
   return (
     <nav aria-label="Main navigation" className="flex-1 space-y-5 overflow-y-auto py-3">
       {/* Developers have a short menu already, so the simple/full switch doesn't apply to them. */}
@@ -33,7 +44,7 @@ function NavContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
               {items.map((item) => {
                 const link = (
                   <NavLink
-                    to={item.to}
+                    to={contextualRoute(item.to)}
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(

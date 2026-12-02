@@ -104,9 +104,9 @@ export function RecentActivity({ items, users, limit = 8 }: { items: ActivityLog
   );
 }
 
-export function FindingRow({ finding, target, right }: { finding: VulnerabilityFinding; target?: string; right?: React.ReactNode }) {
+export function FindingRow({ finding, target, right, to }: { finding: VulnerabilityFinding; target?: string; right?: React.ReactNode; to?: string }) {
   return (
-    <Link to={`/findings/${finding.id}`} className="group flex items-center gap-3 rounded-md px-2 py-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
+    <Link to={to ?? `/findings/${finding.id}`} className="group flex items-center gap-3 rounded-md px-2 py-2 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
       <SeverityBadge severity={finding.severity} className="w-[70px] justify-center" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium group-hover:text-primary">{finding.title}</p>
