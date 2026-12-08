@@ -12,6 +12,7 @@ npm-debug.log*
 .DS_Store
 
 server/.env
+logs/
 server/prisma/*.db
 server/prisma/*.db-journal
 server/prisma/generated/

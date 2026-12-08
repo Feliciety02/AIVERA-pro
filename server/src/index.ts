@@ -44,7 +44,10 @@ app.use(cookieParser());
 app.use("/api", (req, res, next) => {
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
     const origin = req.get("origin");
-    if (req.get("sec-fetch-site") === "cross-site" || (origin && origin !== `${req.protocol}://${req.get("host")}`)) {
+    const appUrl = process.env.AIVERA_APP_URL?.trim().replace(/\/+$/, "");
+    const allowedOrigins = new Set([`${req.protocol}://${req.get("host")}`]);
+    if (appUrl) allowedOrigins.add(appUrl);
+    if (req.get("sec-fetch-site") === "cross-site" || (origin && !allowedOrigins.has(origin))) {
       return res.status(403).json({ error: "Cross-origin writes are not allowed" });
     }
   }
