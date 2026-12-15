@@ -75,3 +75,25 @@ export function toInputDate(value: string | undefined | null): string {
   if (!d) return "";
   return isDateOnly(value!) ? value!.slice(0, 10) : format(d, "yyyy-MM-dd");
 }
+
+/**
+ * UTC calendar date (YYYY-MM-DD) of an instant, independent of the viewer's
+ * timezone. Date-only values (already a calendar date) are returned as-is so
+ * they never shift a day.
+ */
+export function utcDate(value: string | Date | undefined | null): string {
+  if (typeof value === "string" && (/^\d{4}-\d{2}-\d{2}$/.test(value) || isDateOnly(value))) return value.slice(0, 10);
+  const d = value instanceof Date ? value : toDate(value);
+  return d && isValid(d) ? d.toISOString().slice(0, 10) : "";
+}
+
+/**
+ * True when an instant's UTC calendar date is within [from, to] (both
+ * YYYY-MM-DD, inclusive). Report periods are stored as UTC day boundaries, so
+ * filtering must compare UTC dates too, or a finding near local midnight can
+ * fall outside its own day.
+ */
+export function dateInRange(value: string | Date | undefined | null, from: string, to: string): boolean {
+  const d = utcDate(value);
+  return !!d && (!from || d >= from) && (!to || d <= to);
+}

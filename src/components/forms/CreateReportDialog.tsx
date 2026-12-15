@@ -11,7 +11,7 @@ import { Field } from "./fields";
 import { ChoiceChips } from "./choices";
 import { useReportSource } from "@/features/reports/useReport";
 import { REPORT_TEMPLATES } from "@/lib/constants";
-import { formatDate, nowISO, toInputDate } from "@/lib/format";
+import { dateInRange, formatDate, nowISO, utcDate } from "@/lib/format";
 import { IS_API, analysisService, reportService } from "@/services";
 import type { ReportSectionKey } from "@/types";
 
@@ -49,22 +49,25 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
   const projectTargets = src.targets.filter((t) => t.projectId === projectId);
 
   // Defaults follow the project: all its websites, and a period that covers every finding.
+  // Runs on every open (not just when the project changes) so a reopened dialog can't keep a stale scope.
   React.useEffect(() => {
-    if (!project) return;
+    if (!open || !project) return;
     setTargetIds(projectTargets.map((t) => t.id));
-    const dates = src.findings.filter((f) => f.projectId === project.id).map((f) => f.discoveredAt).sort();
-    const start = dates[0] && dates[0] < project.startDate ? dates[0] : project.startDate;
-    const end = dates.at(-1) && dates.at(-1)!.slice(0, 10) > toInputDate(nowISO()) ? dates.at(-1)! : nowISO();
-    setFrom(toInputDate(start));
-    setTo(toInputDate(end));
+    const today = utcDate(nowISO());
+    const dates = src.findings.filter((f) => f.projectId === project.id).map((f) => utcDate(f.discoveredAt)).filter(Boolean).sort();
+    const start = [dates[0], utcDate(project.startDate)].filter(Boolean).sort()[0] ?? today;
+    const end = [dates.at(-1), today].filter(Boolean).sort().at(-1) ?? today;
+    setFrom(start);
+    setTo(end);
     setTitle(/assessment$/i.test(project.name.trim()) ? `${project.name.trim()} Report` : `${project.name.trim()} Security Assessment`);
-  }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const inPeriod = (d: string) => (!from || d.slice(0, 10) >= from) && (!to || d.slice(0, 10) <= to);
-  const scoped = src.findings.filter((f) => targetIds.includes(f.targetId) && inPeriod(f.discoveredAt));
-  const confirmed = scoped.filter((f) => f.verificationStatus === "confirmed");
+  const scoped = src.findings.filter((f) => targetIds.includes(f.targetId) && dateInRange(f.discoveredAt, from, to));
+  const confirmed = scoped.filter((f) => f.projectId === projectId && f.verificationStatus === "confirmed");
   const unverified = scoped.filter((f) => f.verificationStatus === "pending" || f.verificationStatus === "needs_review");
   const projectPending = src.findings.filter((f) => f.projectId === projectId && (f.verificationStatus === "pending" || f.verificationStatus === "needs_review"));
+  const projectConfirmed = src.findings.filter((f) => f.projectId === projectId && f.verificationStatus === "confirmed");
+  const outOfScope = projectConfirmed.length - confirmed.length;
   const template = REPORT_TEMPLATES.find((t) => t.id === templateId) ?? REPORT_TEMPLATES[0]!;
 
   const error = !project ? "Choose a project." : !targetIds.length ? "Choose at least one website." : !from || !to || from > to ? "Check the dates." : !title.trim() ? "Add a title." : null;
@@ -139,7 +142,13 @@ export function CreateReportDialog({ open, onOpenChange, initialProjectId }: { o
               </p>
               <button type="button" className="shrink-0 text-xs font-medium text-primary hover:underline" onClick={() => setAdjust((v) => !v)}>{adjust ? "Done" : "Adjust"}</button>
             </div>
-            {confirmed.length === 0 && project && <p className="mt-1 text-xs text-muted-foreground">The report will state that no vulnerabilities were confirmed{projectPending.length ? " so far; pending findings still need review" : ""}.</p>}
+            {confirmed.length === 0 && project && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {outOfScope > 0
+                  ? `${outOfScope} confirmed finding${outOfScope === 1 ? "" : "s"} fall outside the selected websites or period. Use Adjust to include them.`
+                  : `The report will state that no vulnerabilities were confirmed${projectPending.length ? " so far; pending findings still need review" : ""}.`}
+              </p>
+            )}
             {adjust && (
               <div className="mt-3 space-y-3 border-t border-border pt-3">
                 <Input aria-label="Report title" value={title} onChange={(e) => setTitle(e.target.value)} />

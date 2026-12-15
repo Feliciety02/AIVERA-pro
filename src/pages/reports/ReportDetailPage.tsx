@@ -1,12 +1,13 @@
 import * as React from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Download, FileCheck2, FilePen, Loader2, Printer, Send, Undo2 } from "lucide-react";
+import { Download, FileCheck2, FilePen, Loader2, Printer, RefreshCw, Send, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { workflowUrl } from "@/features/workflowContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailLayout, FactList, SidePanel } from "@/components/shared/DetailLayout";
 import { NotFoundState } from "@/components/shared/states";
 import { StatusBadge, ToneBadge } from "@/components/security/badges";
@@ -27,12 +28,14 @@ export default function ReportDetailPage() {
   const user = useCurrentUser();
   const lookups = useLookups();
   const report = useDataStore((s) => s.reports.find((r) => r.id === reportId));
+  const findings = useDataStore((s) => s.findings);
   useDocumentTitle(report?.code ?? "Report");
   const model = useReportModel(report);
   const { exportPdf, busy } = usePdfExport();
   const [decision, setDecision] = React.useState<Decision | null>(null);
   const [note, setNote] = React.useState("");
   const [saving, setSaving] = React.useState(false);
+  const [repair, setRepair] = React.useState(false);
 
   if (!report || !model || (!can(user?.role, "generate_reports") && report.status !== "final"))
     return (
@@ -44,6 +47,9 @@ export default function ReportDetailPage() {
   const isAuthor = report.createdBy === user?.id;
   const canWrite = can(user?.role, "generate_reports");
   const canApprove = can(user?.role, "approve_reports") && !isAuthor;
+  // Confirmed findings currently in this report's project and websites. Used to repair a draft
+  // (e.g. one saved with 0 findings because its date scope excluded them).
+  const eligible = findings.filter((f) => f.projectId === report.projectId && report.targetIds.includes(f.targetId) && f.verificationStatus === "confirmed");
 
   const act = async (fn: () => Promise<void>, done: string) => {
     setSaving(true);
@@ -146,6 +152,11 @@ export default function ReportDetailPage() {
                     </Button>
                   )
                 )}
+                {canWrite && report.status === "draft" && (
+                  <Button variant="outline" className="w-full" disabled={saving} onClick={() => setRepair(true)}>
+                    <RefreshCw /> Update findings from project
+                  </Button>
+                )}
               </div>
             </SidePanel>
 
@@ -177,6 +188,34 @@ export default function ReportDetailPage() {
             <ReportDocument model={model} />
           </div>
         }
+      />
+
+      <ConfirmDialog
+        open={repair}
+        onOpenChange={setRepair}
+        title="Update findings from project"
+        confirmLabel={`Update to ${eligible.length} finding${eligible.length === 1 ? "" : "s"}`}
+        confirmDisabled={eligible.length === 0}
+        description={
+          eligible.length
+            ? `This replaces the report's findings with the ${eligible.length} confirmed finding${eligible.length === 1 ? "" : "s"} in ${lookups.projects[report.projectId]?.code ?? "this project"} and its selected websites, and widens the period to cover them.`
+            : "There are no confirmed findings in this project's selected websites yet."
+        }
+        onConfirm={async () => {
+          const times = eligible.map((f) => new Date(f.discoveredAt).getTime());
+          const startMs = Math.min(new Date(report.periodStart).getTime(), ...times);
+          const endMs = Math.max(new Date(report.periodEnd).getTime(), ...times);
+          try {
+            await reportService.update(report.id, {
+              findingIds: eligible.map((f) => f.id),
+              periodStart: new Date(startMs).toISOString(),
+              periodEnd: new Date(endMs).toISOString(),
+            });
+            toast.success(`Report updated to ${eligible.length} confirmed finding${eligible.length === 1 ? "" : "s"}`);
+          } catch (e) {
+            toast.error((e as Error).message);
+          }
+        }}
       />
 
       <Dialog open={!!decision} onOpenChange={(o) => !o && setDecision(null)}>

@@ -7,6 +7,7 @@
 import type { DataState } from "@/stores/dataStore";
 import type { Evidence, Project, RemediationTask, Report, Risk, ScanTool, Severity, Target, User, VulnerabilityFinding } from "@/types";
 import { CATEGORY_BY_ID, SEVERITIES, SEVERITY_META, TOOL_META } from "@/lib/constants";
+import { dateInRange, utcDate } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { riskLevel, riskScore } from "@/lib/risk";
 
@@ -43,7 +44,9 @@ export function buildReportModel(report: Report, s: ReportSource): ReportModel |
   const selected = s.findings.filter((f) => report.findingIds.includes(f.id));
   const verified = selected.filter((f) => f.verificationStatus === "confirmed").sort((a, b) => SEVERITY_META[b.severity].rank - SEVERITY_META[a.severity].rank);
   const excluded = selected.filter((f) => f.verificationStatus !== "confirmed");
-  const inPeriod = (d: string) => d.slice(0, 10) >= report.periodStart.slice(0, 10) && d.slice(0, 10) <= report.periodEnd.slice(0, 10);
+  const periodStart = utcDate(report.periodStart);
+  const periodEnd = utcDate(report.periodEnd);
+  const inPeriod = (d: string) => dateInRange(d, periodStart, periodEnd);
   const unverified = report.includeUnverified
     ? s.findings.filter((f) => report.targetIds.includes(f.targetId) && (f.verificationStatus === "pending" || f.verificationStatus === "needs_review") && inPeriod(f.discoveredAt))
     : [];
