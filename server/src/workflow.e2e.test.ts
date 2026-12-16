@@ -77,6 +77,13 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
     const lead = admin;
     const assessor = await login("assessor@aivera.local");
     const developer = await login("developer@aivera.local");
+    const initialGate = await call("/integrations/gate", "GET", undefined, admin);
+    assert.deepEqual(initialGate.data.approvedHosts, ["127.0.0.1"]);
+    assert.equal((await call("/integrations/allowed-hosts", "PUT", { hosts: ["127.0.0.1", "example.org"] }, assessor)).status, 403);
+    assert.equal((await call("/integrations/allowed-hosts", "PUT", { hosts: ["https://example.org"] }, admin)).status, 400);
+    const savedGate = await call("/integrations/allowed-hosts", "PUT", { hosts: ["127.0.0.1", "EXAMPLE.org"] }, admin);
+    assert.equal(savedGate.status, 200, JSON.stringify(savedGate.data));
+    assert.deepEqual(savedGate.data.approvedHosts, ["127.0.0.1", "example.org"]);
     assert.equal((await call("/projects", "POST", {}, developer)).status, 403);
     assert.equal((await call("/projects", "POST", {}, admin, "https://cross-site.example")).status, 403);
     assert.equal((await call("/live")).status, 401);
@@ -269,6 +276,7 @@ test("authorized lab scan, review, remediation and report approval", { timeout: 
       try { if ((await fetch(`${base}/health`)).ok) break; } catch { /* restarting */ }
       await wait(100);
     }
+    assert.deepEqual((await call("/integrations/gate", "GET", undefined, admin)).data.approvedHosts, ["127.0.0.1", "example.org"]);
     let resumed: Record<string, any> | undefined;
     for (let i = 0; i < 100; i++) {
       const b = (await call("/bootstrap", "GET", undefined, assessor)).data;

@@ -212,7 +212,7 @@ Restart the API after changing this file.
 | Setting | Meaning |
 |---|---|
 | `AIVERA_LIVE_SCANS_ENABLED` | `true` to allow real scans. `false` blocks them all. |
-| `AIVERA_ALLOWED_SCAN_HOSTS` | Exact hosts the server may contact, comma separated. Nothing else can be scanned. |
+| `AIVERA_ALLOWED_SCAN_HOSTS` | Initial exact hosts the server may contact, comma separated. After setup, an administrator manages the saved list in **Testing tools → Allowed websites**; it takes effect for new scans without a restart. |
 | `AIVERA_SCAN_EGRESS_ISOLATED` | Keep `false` for loopback labs. The header and TLS inspector works on hosted sites without it. To let Nmap and ZAP scan an external target, set `true` only after an OS-level firewall or isolated VM/container network limits worker egress to that approved host and port. The flag is an attestation, not a firewall. |
 | `AIVERA_TRUST_PROXY` | Set `true` only behind a trusted reverse proxy; otherwise client IPs come directly from the connection. |
 | `AIVERA_NMAP_PATH` | Full path to `nmap.exe` if it is not on PATH. Use forward slashes. |
@@ -278,7 +278,7 @@ AIVERA_NMAP_PATH=C:/Program Files (x86)/Nmap/nmap.exe
 AIVERA_ZAP_PATH=C:/Program Files/ZAP/Zed Attack Proxy
 ```
 
-Adjust the two paths to where Nmap and ZAP are installed on your computer, then restart the API.
+Adjust the two paths to where Nmap and ZAP are installed on your computer, then restart the API. After setup, administrators can add or remove hosts in **Testing tools → Allowed websites**. The list is stored in the database and changes take effect for new scans immediately.
 On a hosted website (anything not on `127.0.0.1`/`localhost`), the HTTP security inspector runs right away: it makes one request to the approved URL and TLS handshakes to the same host, nothing else. Nmap and OWASP ZAP can reach further (ports, followed links), so they stay blocked on hosted sites until the worker has network-level isolation and `AIVERA_SCAN_EGRESS_ISOLATED=true`. The local `127.0.0.1` lab does not need that flag.
 
 ### 7.2 What each website needs
@@ -435,7 +435,7 @@ Then open http://localhost:4000. Before sharing it with anyone: set a strong `SE
 | Scan stuck at "Running" | The API restarted mid-scan. Restarting the API marks it Interrupted. See the note in [section 4](#4-running-it-every-day). |
 | "Review N pending findings before scanning again" | Confirm or reject each finding from the last scan, then scan again. |
 | "Live scanning is turned off" | Set `AIVERA_LIVE_SCANS_ENABLED=true` and restart the API. |
-| "not on the live scan allowlist" | Add the exact host to `AIVERA_ALLOWED_SCAN_HOSTS` and restart. |
+| "not on the live scan allowlist" | As Administrator, add the exact host in **Testing tools → Allowed websites** and save. `AIVERA_ALLOWED_SCAN_HOSTS` supplies the initial list only, until an administrator saves a list in the UI. |
 | "resolves to an internal address" | The approved host name points to your PC or local network. Approve the IP address itself (for example `127.0.0.1`) if that is intended. |
 | `nmap could not start` | Install Nmap or set `AIVERA_NMAP_PATH`. |
 | `No zap-<version>.jar found` | `AIVERA_ZAP_PATH` must be ZAP's install folder. |
