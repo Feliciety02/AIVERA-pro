@@ -216,10 +216,11 @@ export const PAGE_TOURS: PageTour[] = [
     match: /^\/findings\/[^/]+$/,
     steps: [
       { target: "main h1", title: "The finding", body: "What was found, how serious the tool thinks it is, and on which website." },
-      { target: 'section[aria-label="Verification decision"]', title: "Record the decision", body: "Answer the question: is it a real problem, or not? The AI view, when shown, is only advice. Notes are pre-filled for you." },
-      { target: card("Evidence", "h2"), title: "Check the evidence", body: "What the tool actually saw. Tick \"I reviewed this\" on the items you checked." },
+      { target: card("Summary", "h2"), title: "Summary", body: "Description, impact and full fix." },
+      { target: 'section[aria-label="Verification decision"]', title: "Verification decision", body: "Record or change the finding's status." },
+      { target: card("Evidence", "h2"), title: "Evidence", body: "Captured output and review status for each item." },
       { target: card("Details", "h2"), title: "Details", body: "Location, category, tool, dates and risk score, all in one list." },
-      { target: "main details", title: "More details", body: "Impact, the full fix, fix tasks and every past decision, folded away until you need them." },
+      { target: "main details", title: "Tasks and history", body: "Risk status, fix tasks and past decisions." },
     ],
   },
   {

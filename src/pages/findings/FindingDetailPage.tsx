@@ -1,23 +1,24 @@
 import * as React from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleHelp, Loader2, ShieldAlert, ShieldCheck, Sparkles, Undo2, Wrench } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleHelp, Loader2, ShieldAlert, ShieldCheck, Undo2, Wrench } from "lucide-react";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { workflowUrl } from "@/features/workflowContext";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/misc";
-import { KeyValue, UserChip } from "@/components/shared/display";
+import { UserChip } from "@/components/shared/display";
 import { Collapsible, ContentCard, DetailLayout, FactList, SidePanel } from "@/components/shared/DetailLayout";
 import { NotFoundState, EmptyState } from "@/components/shared/states";
 import { SeverityBadge, StatusBadge, ToneBadge } from "@/components/security/badges";
 import { EvidenceViewer } from "@/components/security/EvidenceViewer";
+import { FindingAIResults } from "@/components/security/FindingAIResults";
 import { AddEvidenceForm } from "@/components/security/AddEvidenceForm";
 import { VerificationDialog } from "@/components/security/VerificationDialog";
 import { SignoffPanel } from "@/components/security/SignoffPanel";
 import { RemediationForm } from "@/components/forms/RemediationForm";
 import { useDataStore } from "@/stores/dataStore";
 import { useCurrentUser, useDocumentTitle, useLookups } from "@/hooks";
-import { CATEGORY_BY_ID, DATA_ORIGIN, MITIGATION_STATUS, REMEDIATION_STATUS, SEVERITY_META, SOURCE_LABEL, VERIFICATION_STATUS } from "@/lib/constants";
+import { CATEGORY_BY_ID, DATA_ORIGIN, MITIGATION_STATUS, REMEDIATION_STATUS, SOURCE_LABEL, VERIFICATION_STATUS } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { riskLevel, riskScore, RISK_LEVEL_META } from "@/lib/risk";
 import { can, deniedReason } from "@/lib/permissions";
@@ -31,9 +32,6 @@ const aiRequested = new Set<string>();
 
 /** Uses the same words as the buttons. */
 const SAVED_TEXT: Record<VerificationStatus, string> = { confirmed: "Recorded as a confirmed vulnerability.", rejected: "Recorded as a false positive.", needs_review: "Marked for another look.", pending: "Decision withdrawn." };
-
-/** First sentence only: the page shows a verdict, not an essay. */
-const firstSentence = (t: string) => (t.match(/^.*?[.!?](\s|$)/)?.[0] ?? t).trim();
 
 /**
  * Review layout: what you read on the left (summary, evidence), what you decide on the right.
@@ -60,8 +58,8 @@ export default function FindingDetailPage() {
   const navigate = useNavigate();
 
   const evidence = React.useMemo(() => all.evidence.filter((e) => e.findingId === finding?.id), [all.evidence, finding?.id]);
-  const analysis = React.useMemo(
-    () => all.analyses.filter((a) => a.findingId === finding?.id).sort((a, b) => b.generatedAt.localeCompare(a.generatedAt))[0],
+  const analyses = React.useMemo(
+    () => all.analyses.filter((a) => a.findingId === finding?.id).sort((a, b) => b.generatedAt.localeCompare(a.generatedAt)),
     [all.analyses, finding?.id],
   );
 
@@ -91,14 +89,14 @@ export default function FindingDetailPage() {
   // The AI check runs by itself the first time a finding is opened. Nothing to click.
   React.useEffect(() => {
     const project = finding ? lookups.projects[finding.projectId] : undefined;
-    if (!finding || !project || !canAI || analysis || aiRequested.has(finding.id)) return;
+    if (!finding || !project || !canAI || analyses.length || aiRequested.has(finding.id)) return;
     aiRequested.add(finding.id);
     setAiState("running");
     analysisService
       .analyze({ mode: "risk_prioritization", project, finding, evidence })
       .then(() => setAiState("idle"))
       .catch(() => setAiState("failed"));
-  }, [finding?.id, canAI, analysis]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [finding?.id, canAI, analyses.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!finding)
     return (
@@ -131,8 +129,6 @@ export default function FindingDetailPage() {
   const nextToReview = [...ordered.slice(index + 1), ...ordered.slice(0, Math.max(index, 0))].find((f) => f.id !== finding.id && awaitsReview(f));
   const goTo = (id: string) => navigate(workflowUrl(`/findings/${id}`, finding.targetId, contextScan));
 
-  const aiSeverity = analysis?.suggestedSeverity;
-  const aiLine = analysis ? firstSentence(analysis.interpretation || analysis.explanation) : "";
   // Fixed order, colour = meaning: red means "this is a problem", green means "this is safe".
   const choices = [
     { status: "confirmed" as const, label: "Yes, it's a real problem", icon: ShieldAlert, solid: "outline" as const },
@@ -198,36 +194,7 @@ export default function FindingDetailPage() {
             {history[0]?.decisionReason && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{history[0].decisionReason}</p>}
           </div>
         </div>
-      ) : (
-        canAI &&
-        (aiState !== "idle" || analysis) && (
-          <div className="rounded-xl bg-muted/50 px-3.5 py-3 text-sm" aria-live="polite">
-            <p className="flex flex-col items-start gap-1">
-              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                <Sparkles className="size-3" aria-hidden /> AI assessment
-              </span>
-              <span className="text-[11px] text-muted-foreground">Advisory only. The tester makes the final decision.</span>
-            </p>
-            {aiState === "running" ? (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" aria-hidden /> Analysing the finding…
-              </p>
-            ) : aiState === "failed" && !analysis ? (
-              <p className="mt-1.5 text-xs text-muted-foreground">AI analysis is unavailable for this finding. Assess the evidence directly.</p>
-            ) : (
-              <>
-                {aiSeverity && (
-                  <p className="mt-1.5 font-semibold">
-                    Suggested severity: {SEVERITY_META[aiSeverity].label}
-                    {aiSeverity !== finding.severity && <span className="text-xs font-normal text-warning"> (scanner reported {SEVERITY_META[finding.severity].label})</span>}
-                  </p>
-                )}
-                {aiLine && <p className="mt-0.5 text-xs text-muted-foreground">{aiLine}</p>}
-              </>
-            )}
-          </div>
-        )
-      )}
+      ) : null}
 
       <div className={cn("space-y-2", decided && "border-t border-border pt-4")} role="group" aria-label="Record your decision">
         {decided && <p className="text-xs font-medium text-muted-foreground">Change decision</p>}
@@ -348,26 +315,21 @@ export default function FindingDetailPage() {
           <>
             <ContentCard title="Summary">
               <p className="text-sm leading-relaxed">{finding.description}</p>
-              {finding.remediation && (
-                <p className="mt-3 rounded-xl bg-muted/50 px-3.5 py-2.5 text-sm leading-relaxed">
-                  <span className="font-medium">How to fix: </span>
-                  {firstSentence(finding.remediation)}
-                </p>
-              )}
+              <div className="mt-4 grid gap-4 border-t border-border pt-4 text-sm leading-relaxed md:grid-cols-2">
+                {finding.impact && <section><h3 className="mb-1 font-semibold">Impact</h3><p>{finding.impact}</p></section>}
+                {finding.remediation && <section><h3 className="mb-1 font-semibold">Fix</h3><p>{finding.remediation}</p></section>}
+              </div>
             </ContentCard>
 
+            {canAI && <FindingAIResults analyses={analyses} evidence={evidence} reportedSeverity={finding.severity} state={aiState} />}
+
             <ContentCard title="Evidence" count={evidence.length} action={evidence.length > 0 && <span className="text-xs text-muted-foreground">{reviewed} of {evidence.length} reviewed</span>}>
-              {evidence.length > 0 && <p className="mb-3 text-xs text-muted-foreground">What the tool saw when it checked the website. A tester reads this to decide whether the problem is real.</p>}
               <EvidenceViewer evidence={evidence} canReview={canVerify} />
               {canVerify && <div className="mt-4"><AddEvidenceForm findingId={finding.id} /></div>}
             </ContentCard>
 
-            <Collapsible title="More details" hint="Impact, full fix, tasks and history">
+            <Collapsible title="Tasks and history" hint="Risk status, fix tasks and decisions">
               <div className="space-y-5">
-                <div className="grid gap-4 text-sm leading-relaxed md:grid-cols-2">
-                  <KeyValue label="Possible impact">{finding.impact}</KeyValue>
-                  <KeyValue label="How to fix">{finding.remediation}</KeyValue>
-                </div>
                 {risk && (
                   <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     Risk register: <StatusBadge status={risk.mitigationStatus} map={MITIGATION_STATUS} /> next review {formatDate(risk.reviewDate)}
@@ -412,8 +374,6 @@ export default function FindingDetailPage() {
                     </ol>
                   )}
                 </div>
-                {canAI && aiState === "failed" && <p className="text-xs text-muted-foreground">The AI check could not run this time. The decision does not depend on it.</p>}
-                {canAI && <p className="text-[11px] text-muted-foreground">AI advice is generated with secrets removed. It never makes the decision.</p>}
               </div>
             </Collapsible>
           </>
