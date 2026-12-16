@@ -5,7 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Download, Eye, FileCheck2, FileX2, ShieldAlert, UserPlus } from "lucide-react";
 import { ManualFindingDialog } from "@/components/forms/ManualFindingDialog";
 import { toast } from "sonner";
-import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { ContentContainer, ContextTitle, PageHeader } from "@/components/layout/AppShell";
 import { ViewSwitch, useView } from "@/components/shared/ViewSwitch";
 import { RisksView } from "@/pages/risks/RisksPage";
 
@@ -154,8 +154,7 @@ export default function FindingsPage() {
   return (
     <ContentContainer wide>
       <PageHeader
-        title="Findings"
-        eyebrow={params.get("scan") ? <Link to={workflowUrl(`/scans/${params.get("scan")}`, params.get("target"))} className="hover:text-foreground">Back to scan</Link> : params.get("target") ? <Link to={`/targets/${params.get("target")}`} className="hover:text-foreground">Back to website</Link> : undefined}
+        title={<ContextTitle page="Findings" to={params.get("scan") ? workflowUrl(`/scans/${params.get("scan")}`, params.get("target")) : params.get("target") ? `/targets/${params.get("target")}` : undefined} returnTo={params.get("scan") ? "scan" : params.get("target") ? "website" : undefined} />}
         actions={
           <>
             <Button variant="outline" size="sm" onClick={() => exportRows(rows, "aivera-findings.csv")} disabled={!rows.length}>

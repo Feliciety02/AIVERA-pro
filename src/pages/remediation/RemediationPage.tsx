@@ -6,7 +6,7 @@ import { workflowUrl } from "@/features/workflowContext";
 import { useShallow } from "zustand/react/shallow";
 import { AlarmClock, ArrowRight, CalendarClock, ChevronDown, CircleCheck, ClipboardCheck, ExternalLink, Loader2, Play, RotateCcw, ShieldAlert, ShieldCheck, ShieldOff, UserRound, Wrench, XCircle } from "lucide-react";
 import { toast } from "sonner";
-import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { ContentContainer, ContextTitle, PageHeader } from "@/components/layout/AppShell";
 import { AddButton, EditButton } from "@/components/shared/actions";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -156,7 +156,7 @@ function TaskDetail({ task, finding, contextTarget, contextScan }: { task: Remed
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-lg leading-tight font-semibold">{sev.label} severity fix</p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="status" aria-live="polite" aria-atomic="true">
               <StatusBadge status={task.status} map={REMEDIATION_STATUS} />
               <DueBadge task={task} />
               {finding?.possiblyFixedAt && <span className="text-xs font-medium text-amber-700 dark:text-amber-300">Possibly fixed: not seen in latest scan</span>}
@@ -219,7 +219,7 @@ function TaskDetail({ task, finding, contextTarget, contextScan }: { task: Remed
           <Tile icon={UserRound} label="Owner">{lookups.users[task.ownerId]?.name ?? "Unassigned"}</Tile>
           <Tile icon={CalendarClock} label="Due">{formatDate(task.dueDate)}</Tile>
           <Tile icon={ShieldAlert} label="Finding">
-            {finding ? <Link className="hover:text-primary" to={workflowUrl(`/findings/${finding.id}`, contextTarget ?? finding.targetId, contextScan ?? finding.scanId)}>{finding.code} · {VERIFICATION_STATUS[finding.verificationStatus].label}</Link> : "N/A"}
+            {finding ? <Link className="hover:text-primary" to={workflowUrl(`/findings/${finding.id}`, contextTarget ?? finding.targetId, contextScan ?? finding.scanId)}>Back to {finding.code} · {VERIFICATION_STATUS[finding.verificationStatus].label}</Link> : "N/A"}
           </Tile>
           {task.retestRequired ? (
             <Tile icon={ClipboardCheck} label="Retest">{retestText}{task.retestAssigneeId && <span className="block text-xs font-normal text-muted-foreground">by {retestBy}</span>}</Tile>
@@ -378,8 +378,7 @@ export default function RemediationPage() {
   return (
     <ContentContainer wide>
       <PageHeader
-        title={isOwner ? "My fixes" : "Fixes"}
-        eyebrow={selected && findingById[selected.findingId] ? <Link to={workflowUrl(`/findings/${selected.findingId}`, findingById[selected.findingId]!.targetId, contextScan ?? findingById[selected.findingId]!.scanId)} className="hover:text-foreground">Back to finding</Link> : contextScan ? <Link to={workflowUrl(`/scans/${contextScan}`, contextTarget)} className="hover:text-foreground">Back to scan</Link> : contextTarget ? <Link to={`/targets/${contextTarget}`} className="hover:text-foreground">Back to website</Link> : undefined}
+        title={<ContextTitle page={isOwner ? "My fixes" : "Fixes"} to={contextScan ? workflowUrl(`/scans/${contextScan}`, contextTarget) : contextTarget ? `/targets/${contextTarget}` : undefined} returnTo={contextScan ? "scan" : contextTarget ? "website" : undefined} />}
         actions={canEdit && <AddButton onClick={() => setPickOpen(true)}>New task</AddButton>}
       />
       {/* One line instead of six counters. */}

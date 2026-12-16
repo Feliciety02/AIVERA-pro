@@ -14,6 +14,7 @@
     "build": "tsc -b && vite build",
     "build:api": "tsc -b && vite build --mode api",
     "typecheck": "tsc -b --noEmit && tsc -p server/tsconfig.json",
+    "lint": "node scripts/lint.mjs",
     "test:scan-scope": "node --import tsx --test server/src/automatedAssessment.test.ts server/src/scopeDiscovery.test.ts server/src/scanLifecycle.test.ts server/src/scanSafety.test.ts server/src/scanCoverage.test.ts server/src/mailQueue.test.ts",
     "test:e2e": "node --import tsx --test server/src/workflow.e2e.test.ts",
     "test:report-scope": "node --import tsx --test src/features/reports/period.test.ts",

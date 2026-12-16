@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useShallow } from "zustand/react/shallow";
 import { FileUp, RotateCcw, ScanLine } from "lucide-react";
@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { scanService } from "@/services";
 import { ToolImportDialog } from "@/components/forms/ToolImportDialog";
-import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { ContentContainer, ContextTitle, PageHeader } from "@/components/layout/AppShell";
 import { AddButton } from "@/components/shared/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -88,8 +88,7 @@ export default function ScansPage() {
   return (
     <ContentContainer wide>
       <PageHeader
-        title="Scans"
-        eyebrow={targetId && lookups.targets[targetId] && <Link to={`/targets/${targetId}`} className="hover:text-foreground">Back to {lookups.targets[targetId].name}</Link>}
+        title={<ContextTitle page="Scans" to={targetId && lookups.targets[targetId] ? `/targets/${targetId}` : undefined} returnTo={targetId ? lookups.targets[targetId]?.name : undefined} />}
         actions={
           can(user?.role, "run_demo_scans") && (
             <>

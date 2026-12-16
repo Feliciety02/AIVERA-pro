@@ -1,8 +1,9 @@
 import * as React from "react";
 import { toast } from "sonner";
-import { Bot, ChevronDown, Globe, Loader2, Network, Plug, Radar, RefreshCw, ScanSearch, Server, ShieldCheck, ShieldOff, type LucideIcon } from "lucide-react";
+import { Bot, ChevronDown, Globe, Loader2, Network, Plug, Radar, RefreshCw, ScanSearch, Server, ShieldCheck, ShieldOff, X, type LucideIcon } from "lucide-react";
 import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { StatCard } from "@/components/dashboard/widgets";
 import { SectionCard, IconChip } from "@/components/shared/display";
 import { ToneBadge } from "@/components/security/badges";
@@ -30,10 +31,34 @@ export default function IntegrationsPage() {
   const integrations = useDataStore((s) => s.integrations);
   const [checking, setChecking] = React.useState(false);
   const [gate, setGate] = React.useState<ScanGate | null>(null);
+  const [draftHosts, setDraftHosts] = React.useState<string[]>([]);
+  const [hostInput, setHostInput] = React.useState("");
+  const [savingHosts, setSavingHosts] = React.useState(false);
 
   React.useEffect(() => {
-    void integrationService.gate().then(setGate).catch(() => setGate(null));
+    void integrationService.gate().then((value) => { setGate(value); setDraftHosts(value?.approvedHosts ?? []); }).catch(() => setGate(null));
   }, []);
+
+  const addHost = (event: React.FormEvent) => {
+    event.preventDefault();
+    const host = hostInput.trim().toLowerCase();
+    if (!host) return;
+    if (draftHosts.includes(host)) { toast.info("This host is already on the list."); return; }
+    setDraftHosts((current) => [...current, host]);
+    setHostInput("");
+  };
+
+  const saveHosts = async () => {
+    setSavingHosts(true);
+    try {
+      const updated = await integrationService.saveAllowedHosts(draftHosts);
+      setGate(updated);
+      setDraftHosts(updated.approvedHosts);
+      toast.success("Allowed websites saved", { description: "New scans use this list immediately." });
+    } catch (error) { toast.error("Could not save allowed websites", { description: (error as Error).message }); }
+    finally { setSavingHosts(false); }
+  };
+  const hostsChanged = !!gate && (draftHosts.length !== gate.approvedHosts.length || draftHosts.some((host, index) => host !== gate.approvedHosts[index]));
 
   const check = async () => {
     setChecking(true);
@@ -100,6 +125,26 @@ export default function IntegrationsPage() {
           sub={gate ? (gate.egressIsolated ? "separate scan network" : "headers and certificates only") : "needs the AIVERA server"}
         />
       </div>
+
+      {IS_API && <SectionCard title="Allowed websites" icon={Server}>
+        <p className="text-sm text-muted-foreground">Only exact hosts on this list can receive real scans. Add a hostname or IP address without a scheme, path, port or wildcard. Website authorization and scope are checked separately.</p>
+        <form onSubmit={addHost} className="mt-4 flex flex-wrap gap-2">
+          <label htmlFor="scan-host" className="sr-only">Hostname or IP address</label>
+          <Input id="scan-host" value={hostInput} onChange={(event) => setHostInput(event.target.value)} placeholder="example.com or 127.0.0.1" className="max-w-sm flex-1 font-mono" />
+          <Button type="submit" variant="outline" disabled={!hostInput.trim()}>Add host</Button>
+        </form>
+        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Allowed scan hosts">
+          {draftHosts.map((host) => <li key={host} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-muted/30 py-1 pl-3 pr-1 font-mono text-xs">
+            <span className="break-all">{host}</span>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${host}`} onClick={() => setDraftHosts((current) => current.filter((item) => item !== host))}><X /></Button>
+          </li>)}
+          {!draftHosts.length && <li className="text-sm text-muted-foreground">No hosts allowed.</li>}
+        </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button onClick={saveHosts} disabled={!hostsChanged || savingHosts}>{savingHosts && <Loader2 className="animate-spin" />} Save allowed websites</Button>
+          {hostsChanged && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
+        </div>
+      </SectionCard>}
 
       <SectionCard title="Tools" icon={Plug} flush>
         <ul className="divide-y divide-border">

@@ -1,8 +1,8 @@
 import * as React from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, FileText, Loader2 } from "lucide-react";
-import { ContentContainer, PageHeader } from "@/components/layout/AppShell";
+import { ContentContainer, ContextTitle, PageHeader } from "@/components/layout/AppShell";
 import { AddButton } from "@/components/shared/actions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -96,7 +96,7 @@ export default function ReportsPage() {
 
   return (
     <ContentContainer wide>
-      <PageHeader title="Reports" eyebrow={contextScan ? <Link to={workflowUrl(`/scans/${contextScan}`, contextTarget)} className="hover:text-foreground">Back to scan</Link> : contextTarget ? <Link to={`/targets/${contextTarget}`} className="hover:text-foreground">Back to website</Link> : undefined} actions={canWrite && <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton>} />
+      <PageHeader title={<ContextTitle page="Reports" to={contextScan ? workflowUrl(`/scans/${contextScan}`, contextTarget) : contextTarget ? `/targets/${contextTarget}` : undefined} returnTo={contextScan ? "scan" : contextTarget ? "website" : undefined} />} actions={canWrite && <AddButton onClick={() => setCreateOpen(true)}>New report</AddButton>} />
       <Card>
         {reports.length > 0 && (
           <div className="border-b border-border p-3">

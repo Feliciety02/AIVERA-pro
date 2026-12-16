@@ -197,9 +197,13 @@ API mode checks role permissions and target scope on assessment actions, require
 | Command | Purpose |
 | --- | --- |
 | `npm run typecheck` | Check frontend and server TypeScript |
+| `npm run lint` | Run the repository's dependency-free syntax, unsafe-code, and accessibility markup checks |
 | `npm run test:scan-scope` | Test scan scope and safety rules |
 | `npm run test:e2e` | Test the persisted workflow |
+| `node scripts/audit-api-journey.mjs` | Exercise the API UI with three roles against a disposable loopback database |
 | `npm run build:api` | Build the API-mode frontend |
+
+The automated browser checks cover keyboard access and accessibility-tree labels. Use the [Windows screen reader listening pass](docs/SCREEN_READER_QA.md) for the final spoken-output check.
 
 ## Explore the repository
 

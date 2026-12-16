@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useCurrentUser } from "@/hooks";
 import { useIdleLock } from "@/hooks/useIdleLock";
@@ -79,4 +79,12 @@ export function PageHeader({
       {actions && <div className="flex min-w-0 flex-wrap items-center gap-2 lg:max-w-[60%] lg:justify-end [&_[data-slot=button]]:h-9 [&_[data-slot=button]]:px-4 [&_[data-slot=button]]:text-sm">{actions}</div>}
     </div>
   );
+}
+
+/** Reuse the page heading as its contextual return link without adding another header row. */
+export function ContextTitle({ page, to, returnTo }: { page: string; to?: string; returnTo?: string }) {
+  if (!to || !returnTo) return page;
+  return <Link to={to} aria-label={`Back to ${returnTo} from ${page}`} className="inline-flex max-w-full flex-wrap items-baseline gap-x-2 rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+    <span>{page}</span><span className="text-sm font-medium text-muted-foreground">← Back to {returnTo}</span>
+  </Link>;
 }

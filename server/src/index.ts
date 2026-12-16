@@ -24,6 +24,7 @@ import { sealPending } from "./auditChain.ts";
 import { remindOverdueFixes, remindUnverifiedFindings } from "./workflowRules.ts";
 import { recoverAutoRetests } from "./autoRetest.ts";
 import { processEmailOutbox, recoverEmailOutbox } from "./mail.ts";
+import { loadApprovedScanHosts } from "./scanAllowlist.ts";
 
 const app = express();
 app.disable("x-powered-by");
@@ -100,6 +101,7 @@ app.use(errorHandler);
 // Accounts from before the three-role model: Security Lead became Administrator, Viewer became Website Owner.
 await prisma.user.updateMany({ where: { role: "lead" }, data: { role: "administrator" } });
 await prisma.user.updateMany({ where: { role: "viewer" }, data: { role: "remediation_owner" } });
+await loadApprovedScanHosts();
 
 const bindHost = process.env.AIVERA_BIND_HOST || "127.0.0.1";
 app.listen(env.port, bindHost, () => console.log(`AIVERA API listening on http://${bindHost}:${env.port}`));

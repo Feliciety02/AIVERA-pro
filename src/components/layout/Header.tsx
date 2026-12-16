@@ -1,8 +1,7 @@
 import * as React from "react";
 import { toast } from "sonner";
-import { useLocation, useNavigate } from "react-router";
-import { Bell, CheckCheck, CircleHelp, LogOut, Menu, Moon, Search, Settings, Sun, Trash2, UserRoundCog, Users } from "lucide-react";
-import { tourForPath } from "@/features/tours";
+import { Link, useNavigate } from "react-router";
+import { Bell, CheckCheck, LogOut, Menu, ScanLine, Search, Settings, Trash2, UserRoundCog, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger, Hint, Avatar } from "@/components/ui/misc";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,22 +11,10 @@ import { useCurrentUser } from "@/hooks";
 import { cn, initials } from "@/lib/utils";
 import { formatRelative } from "@/lib/format";
 import { ROLE_META } from "@/lib/constants";
-import { authService, IS_API, notificationService, settingsService } from "@/services";
+import { authService, IS_API, notificationService } from "@/services";
 import { userService } from "@/services";
 import { can } from "@/lib/permissions";
 import { GlobalSearch } from "./GlobalSearch";
-
-export function ThemeToggle() {
-  const theme = useDataStore((s) => s.settings.appearance.theme);
-  const isDark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  return (
-    <Hint label={isDark ? "Switch to light theme" : "Switch to dark theme"}>
-      <Button variant="ghost" size="icon-sm" aria-label="Toggle theme" onClick={() => settingsService.update("appearance", { theme: isDark ? "light" : "dark" })}>
-        {isDark ? <Sun /> : <Moon />}
-      </Button>
-    </Hint>
-  );
-}
 
 const toneDot: Record<string, string> = { info: "bg-sev-low", success: "bg-primary", warning: "bg-sev-medium", critical: "bg-sev-critical" };
 
@@ -159,8 +146,9 @@ export function Header() {
   const onMenu = () => (window.matchMedia("(min-width: 1024px)").matches ? toggleSidebar() : setMobileNav(true));
   const setCommandOpen = useUIStore((s) => s.setCommandOpen);
 
-  const startTour = useUIStore((s) => s.startTour);
-  const location = useLocation();
+  const scans = useDataStore((s) => s.scans);
+  const activeScans = scans.filter((scan) => ["queued", "running", "paused"].includes(scan.status));
+  const currentScan = activeScans[0];
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -189,12 +177,15 @@ export function Header() {
         <kbd className="ml-auto hidden rounded border border-border px-1.5 py-px font-sans text-[11px] sm:inline">Ctrl K</kbd>
       </button>
       <div className="flex items-center gap-1">
-        <Hint label="Replay this page's tutorial">
-          <Button variant="ghost" size="icon-sm" aria-label="Replay page tutorial" onClick={() => startTour(tourForPath(location.pathname)?.key ?? "welcome")}>
-            <CircleHelp />
-          </Button>
-        </Hint>
-        <ThemeToggle />
+        {currentScan && <Link
+          to={activeScans.length === 1 ? `/scans/${currentScan.id}` : "/scans"}
+          className="mr-2 inline-flex h-9 items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          aria-label={activeScans.length === 1 ? `Open ${currentScan.name}, ${currentScan.status}, ${currentScan.progress}% complete` : `Open ${activeScans.length} active scans`}
+          title={activeScans.length === 1 ? `${currentScan.name}: ${currentScan.stage ?? currentScan.status}` : `${activeScans.length} scans active`}
+        >
+          <ScanLine className="size-4 animate-pulse" aria-hidden />
+          <span className="hidden whitespace-nowrap sm:inline">{activeScans.length > 1 ? `${activeScans.length} scans active` : currentScan.status === "running" ? `Scanning ${currentScan.progress}%` : currentScan.status === "paused" ? "Scan paused" : "Scan queued"}</span>
+        </Link>}
         <NotificationPanel />
         <UserMenu />
       </div>

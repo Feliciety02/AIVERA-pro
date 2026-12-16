@@ -86,7 +86,7 @@ try {
       await activate(page, /^Confirm vulnerability$/i);
       await page.getByRole("dialog", { name: /Confirm vulnerability/i }).waitFor({ state: "hidden" });
       console.log(JSON.stringify({ label: "tester decision announcements", values: await announcements(page) }));
-      await activate(page, /^Back to scan$/i);
+      await activate(page, /Back to scan/i);
       await page.getByRole("heading", { name: "Scan result" }).waitFor();
       await activate(page, new RegExp(reviewedFindingId, "i"));
       await page.getByRole("button", { name: "Create fix task" }).waitFor();
@@ -115,7 +115,7 @@ try {
       const reportContext = new URL(page.url()).searchParams;
       if (reportContext.get("target") !== fixContext.get("target") || reportContext.get("scan") !== fixContext.get("scan")) throw new Error("Reports lost website or scan context");
       await inspect(page, "tester contextual reports");
-      await activate(page, /^Back to scan$/i);
+      await activate(page, /Back to scan/i);
       await page.waitForURL(/\/scans\/[^/?]+/);
       sharedState = await context.storageState();
     } else {

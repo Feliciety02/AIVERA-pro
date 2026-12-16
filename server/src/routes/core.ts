@@ -14,6 +14,8 @@ import { seedIntegrations } from "@/data/seed";
 import { detectScope } from "../scopeDiscovery.ts";
 import { verifyChain } from "../auditChain.ts";
 import { scanGate, withLiveStatus } from "../toolStatus.ts";
+import { approvedScanHosts, normalizeScanHost } from "../egress.ts";
+import { saveApprovedScanHosts } from "../scanAllowlist.ts";
 import { assertProjectAccess, handOverWork, pickLeadForNewProject, projectLeads, visibleProjectIds } from "../workflowRules.ts";
 
 export const router = Router();
@@ -98,6 +100,26 @@ router.get("/integrations/check", requirePermission("manage_integrations"), asyn
 });
 
 router.get("/integrations/gate", requirePermission("manage_integrations"), (_req, res) => res.json(scanGate()));
+
+router.put("/integrations/allowed-hosts", requirePermission("manage_integrations"), async (req, res) => {
+  const { hosts } = parse(z.object({ hosts: z.array(z.string().min(1).max(253)).max(50) }), req.body);
+  let normalized: string[] = [];
+  try { normalized = [...new Set(hosts.map(normalizeScanHost))]; }
+  catch (error) { fail(400, (error as Error).message); }
+  const previous = approvedScanHosts();
+  const removed = [...previous].filter((host) => !normalized.includes(host));
+  if (removed.length) {
+    const active = await prisma.scan.findMany({ where: { status: { in: ["queued", "running", "paused"] } }, select: { targetId: true } });
+    if (active.length) {
+      const targets = await prisma.target.findMany({ where: { id: { in: active.map((scan) => scan.targetId) } }, select: { url: true } });
+      if (targets.some((target) => removed.includes(new URL(target.url).hostname.replace(/^\[|\]$/g, "").toLowerCase())))
+        fail(409, "Stop the active scan for this host before removing it from the allowlist.");
+    }
+  }
+  await saveApprovedScanHosts(normalized);
+  await log(me(req).id, "settings_changed", "settings", undefined, "Scan allowlist", `Changed allowed scan hosts: ${[...new Set([...previous, ...normalized])].filter((host) => previous.has(host) !== normalized.includes(host)).join(", ") || "no effective change"}`);
+  res.json(scanGate());
+});
 
 /** Small, role-filtered snapshot for the browser's frequent progress checks. */
 router.get("/live", async (req, res) => {

@@ -5,6 +5,7 @@ import type { ScanConfig, Target } from "@/types";
 import type { ParseResult } from "@/features/imports/parsers";
 import type { AutomatedTool, RunOptions, ToolOutput } from "./automatedAssessment.ts";
 import type { WorkerJob, WorkerReply } from "./scanWorker.ts";
+import { approvedScanHosts } from "./egress.ts";
 
 const WORKER = resolve(process.cwd(), "server/src/scanWorker.ts");
 
@@ -17,9 +18,14 @@ export function workerEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.Proce
   return env;
 }
 
+/** Pass the current saved host list to each new worker, including an intentionally empty list. */
+export function scanWorkerEnv(): NodeJS.ProcessEnv {
+  return { ...workerEnv(), AIVERA_ALLOWED_SCAN_HOSTS: [...approvedScanHosts()].join(",") };
+}
+
 export function runToolInWorker(tool: AutomatedTool, target: Target, config: ScanConfig, opts: RunOptions = {}): Promise<ToolOutput & { checkedAddresses: string[] }> {
   return new Promise((done, fail) => {
-    const child = fork(WORKER, [], { env: workerEnv(), execArgv: process.execArgv, serialization: "advanced", stdio: ["ignore", "inherit", "inherit", "ipc"] });
+    const child = fork(WORKER, [], { env: scanWorkerEnv(), execArgv: process.execArgv, serialization: "advanced", stdio: ["ignore", "inherit", "inherit", "ipc"] });
     let settled = false;
     const finish = (fn: () => void) => { if (settled) return; settled = true; clearTimeout(timer); fn(); };
     // The tool has its own time limit; this is the backstop if the worker itself hangs.

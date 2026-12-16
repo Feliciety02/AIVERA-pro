@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Target } from "@/types";
 import { zapPlan } from "./automatedAssessment.ts";
-import { assertEgressAllowed, isInternalAddress } from "./egress.ts";
-import { workerEnv } from "./workerClient.ts";
+import { approvedScanHosts, assertEgressAllowed, isInternalAddress, normalizeScanHost, setApprovedScanHosts } from "./egress.ts";
+import { scanWorkerEnv, workerEnv } from "./workerClient.ts";
 import { inspectorAlerts } from "./inspector.ts";
 import { isLoopbackUrl, toolsNeedingIsolation } from "@/features/scanPermissions";
 import { open, seal } from "./secretBox.ts";
@@ -74,6 +74,20 @@ test("Nmap and ZAP need network isolation for hosted sites; the header check doe
 test("scan worker gets no database URL or secrets", () => {
   const env = workerEnv({ PATH: "/bin", DATABASE_URL: "file:x", GEMINI_API_KEY: "k", GROQ_API_KEY: "k", AIVERA_AUDIT_KEY: "k", AIVERA_SECRET_KEY: "k", AIVERA_ZAP_PATH: "C:/zap", AIVERA_ALLOWED_SCAN_HOSTS: "127.0.0.1", TSX_TSCONFIG_PATH: "x" });
   assert.deepEqual(Object.keys(env).sort(), ["AIVERA_ALLOWED_SCAN_HOSTS", "AIVERA_SCAN_WORKER", "AIVERA_ZAP_PATH", "PATH", "TSX_TSCONFIG_PATH"]);
+});
+
+test("admin host entries are exact and the saved list reaches new scan workers", () => {
+  assert.equal(normalizeScanHost("  EXAMPLE.org  "), "example.org");
+  assert.equal(normalizeScanHost("::1"), "::1");
+  for (const value of ["https://example.org", "example.org/path", "*.example.org", "example.org:443", "bad..example.org"])
+    assert.throws(() => normalizeScanHost(value), value);
+  try {
+    setApprovedScanHosts(["example.org"]);
+    assert.deepEqual([...approvedScanHosts()], ["example.org"]);
+    assert.equal(scanWorkerEnv().AIVERA_ALLOWED_SCAN_HOSTS, "example.org");
+    setApprovedScanHosts([]);
+    assert.equal(scanWorkerEnv().AIVERA_ALLOWED_SCAN_HOSTS, "");
+  } finally { setApprovedScanHosts(null); }
 });
 
 test("stored sessions are encrypted and tamper-checked", () => {

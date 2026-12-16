@@ -11,8 +11,25 @@ import { isIP } from "node:net";
 /** Operator attestation that the scan worker's network is firewalled to the approved hosts. */
 export const egressIsolated = () => process.env.AIVERA_SCAN_EGRESS_ISOLATED === "true";
 
-export const approvedScanHosts = () =>
-  new Set(((process.env.AIVERA_ALLOWED_SCAN_HOSTS ?? process.env.AEGIS_ALLOWED_SCAN_HOSTS) ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+const initialHosts = () => ((process.env.AIVERA_ALLOWED_SCAN_HOSTS ?? process.env.AEGIS_ALLOWED_SCAN_HOSTS) ?? "")
+  .split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+let savedHosts: string[] | null = null;
+
+/** Called by the API after loading its saved setting. The worker only receives an env snapshot. */
+export function setApprovedScanHosts(hosts: string[] | null): void { savedHosts = hosts; }
+
+export const approvedScanHosts = () => new Set(savedHosts ?? initialHosts());
+
+/** A scan entry is one exact hostname or IP, never a URL, port or wildcard. */
+export function normalizeScanHost(value: string): string {
+  const host = value.trim().toLowerCase();
+  if (host === "localhost" || isIP(host)) return host;
+  if (host.length > 253 || !/^[a-z0-9]+(?:[a-z0-9.-]*[a-z0-9])?$/.test(host) ||
+      host.split(".").some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)))
+    throw new Error("Enter an exact hostname or IP address without https://, a path, a port or a wildcard.");
+  return host;
+}
+
 
 /** True for loopback, private, link-local, CGNAT, multicast and other non-public ranges. */
 export function isInternalAddress(ip: string): boolean {

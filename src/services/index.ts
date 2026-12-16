@@ -129,6 +129,10 @@ export const integrationService = {
     if (!IS_API) return null;
     return api<ScanGate>("/integrations/gate");
   },
+  async saveAllowedHosts(hosts: string[]): Promise<ScanGate> {
+    if (!IS_API) throw new Error("Managing scan hosts needs the AIVERA server.");
+    return api<ScanGate>("/integrations/allowed-hosts", { method: "PUT", body: { hosts }, silent: true });
+  },
 };
 
 export const scanService = {
