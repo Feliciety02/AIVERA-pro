@@ -6,6 +6,7 @@ import { newId, prisma } from "./db.ts";
 import { log, notify } from "./audit.ts";
 import { runToolInWorker } from "./workerClient.ts";
 import { assertAutomatedRunAllowed, authorizedTarget } from "./routes/security.ts";
+import { loadApprovedScanHosts } from "./scanAllowlist.ts";
 import { open as openSecret } from "./secretBox.ts";
 import type { AutomatedTool, RunOptions } from "./automatedAssessment.ts";
 
@@ -71,6 +72,7 @@ export async function runAutoRetest(taskId: string) {
     if (credential) options.auth = { headerName: credential.headerName, value: openSecret(credential.valueEnc) };
     const pageTarget = { ...target, url: checkedUrl };
     const config = configFor(tool, finding.category as ScanConfig["categories"][number], !!originalConfig.authenticated);
+    await loadApprovedScanHosts();
     assertAutomatedRunAllowed(pageTarget, config, !!credential);
     const output = await runToolInWorker(tool, pageTarget, config, options);
     // ZAP reports an empty alert list as a warning, although that is a valid clean retest.

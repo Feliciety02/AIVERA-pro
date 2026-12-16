@@ -140,6 +140,7 @@ function UserMenu() {
 }
 
 export function Header() {
+  const user = useCurrentUser();
   const setMobileNav = useUIStore((s) => s.setMobileNav);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   // One menu button for every screen size: wide screens fold the sidebar, narrow screens open the drawer.
@@ -147,7 +148,7 @@ export function Header() {
   const setCommandOpen = useUIStore((s) => s.setCommandOpen);
 
   const scans = useDataStore((s) => s.scans);
-  const activeScans = scans.filter((scan) => ["queued", "running", "paused"].includes(scan.status));
+  const activeScans = can(user?.role, "run_demo_scans") ? scans.filter((scan) => ["queued", "running", "paused"].includes(scan.status)) : [];
   const currentScan = activeScans[0];
 
   React.useEffect(() => {

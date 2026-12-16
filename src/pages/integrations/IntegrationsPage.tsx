@@ -142,7 +142,7 @@ export default function IntegrationsPage() {
         </ul>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button onClick={saveHosts} disabled={!hostsChanged || savingHosts}>{savingHosts && <Loader2 className="animate-spin" />} Save allowed websites</Button>
-          {hostsChanged && <span className="text-xs text-muted-foreground">Unsaved changes</span>}
+          {hostsChanged && <Button variant="ghost" disabled={savingHosts} onClick={() => setDraftHosts(gate?.approvedHosts ?? [])}>Discard changes</Button>}
         </div>
       </SectionCard>}
 

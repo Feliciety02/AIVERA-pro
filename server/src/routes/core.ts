@@ -15,7 +15,7 @@ import { detectScope } from "../scopeDiscovery.ts";
 import { verifyChain } from "../auditChain.ts";
 import { scanGate, withLiveStatus } from "../toolStatus.ts";
 import { approvedScanHosts, normalizeScanHost } from "../egress.ts";
-import { saveApprovedScanHosts } from "../scanAllowlist.ts";
+import { loadApprovedScanHosts, saveApprovedScanHosts } from "../scanAllowlist.ts";
 import { assertProjectAccess, handOverWork, pickLeadForNewProject, projectLeads, visibleProjectIds } from "../workflowRules.ts";
 
 export const router = Router();
@@ -95,17 +95,22 @@ async function integrationsFor(list: ReturnType<typeof M.toIntegration>[], resul
 
 /** Re-runs every check now (the "Check again" button). */
 router.get("/integrations/check", requirePermission("manage_integrations"), async (_req, res) => {
+  await loadApprovedScanHosts();
   const [list, results] = await Promise.all([prisma.integration.findMany(), prisma.scanResult.findMany({ where: { dataOrigin: "real" }, orderBy: { recordedAt: "desc" } })]);
   res.json({ integrations: await integrationsFor(list.map(M.toIntegration), results, true), gate: scanGate() });
 });
 
-router.get("/integrations/gate", requirePermission("manage_integrations"), (_req, res) => res.json(scanGate()));
+router.get("/integrations/gate", requirePermission("manage_integrations"), async (_req, res) => {
+  await loadApprovedScanHosts();
+  res.json(scanGate());
+});
 
 router.put("/integrations/allowed-hosts", requirePermission("manage_integrations"), async (req, res) => {
   const { hosts } = parse(z.object({ hosts: z.array(z.string().min(1).max(253)).max(50) }), req.body);
   let normalized: string[] = [];
   try { normalized = [...new Set(hosts.map(normalizeScanHost))]; }
   catch (error) { fail(400, (error as Error).message); }
+  await loadApprovedScanHosts();
   const previous = approvedScanHosts();
   const removed = [...previous].filter((host) => !normalized.includes(host));
   if (removed.length) {

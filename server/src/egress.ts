@@ -1,6 +1,6 @@
 /**
  * Egress rules for live scans. A scan may only reach a host that the server administrator put on
- * AIVERA_ALLOWED_SCAN_HOSTS. A host NAME on that list must also resolve to public addresses, so a
+ * the saved allowlist (initially AIVERA_ALLOWED_SCAN_HOSTS). A host NAME on that list must also resolve to public addresses, so a
  * DNS record cannot quietly point an approved name at this machine, the local network or a cloud
  * metadata service. Loopback is only reachable when it is listed by literal address or as
  * "localhost" (the local lab copy).
@@ -29,7 +29,6 @@ export function normalizeScanHost(value: string): string {
     throw new Error("Enter an exact hostname or IP address without https://, a path, a port or a wildcard.");
   return host;
 }
-
 
 /** True for loopback, private, link-local, CGNAT, multicast and other non-public ranges. */
 export function isInternalAddress(ip: string): boolean {

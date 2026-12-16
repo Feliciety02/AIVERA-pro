@@ -15,6 +15,7 @@ import * as M from "../mappers.ts";
 import { parseNmapXmlServer } from "../nmap.ts";
 import { aiConfigured, analyzeWithGemini } from "../ai/gemini.ts";
 import { approvedScanHosts, egressIsolated } from "../egress.ts";
+import { loadApprovedScanHosts } from "../scanAllowlist.ts";
 import { runToolInWorker } from "../workerClient.ts";
 import { open as openSecret } from "../secretBox.ts";
 import { ACTIVE_SCAN_ACTIVITY, AUTH_SCAN_ACTIVITY, TOOL_ACTIVITY, hasActivity, isLoopbackUrl, toolPermitted, toolsNeedingIsolation, urlHostInScope, type LiveTool } from "@/features/scanPermissions";
@@ -103,7 +104,8 @@ const liveScansEnabled = () => (process.env.AIVERA_LIVE_SCANS_ENABLED ?? process
 export const LIVE_TOOLS: LiveTool[] = ["nmap", "owasp_zap", "http_inspector"];
 const TOOL_LABEL: Record<LiveTool, string> = { nmap: "Nmap", owasp_zap: "OWASP ZAP", http_inspector: "the HTTP security inspector" };
 
-router.get("/scans/automated/capabilities", (_req, res) => {
+router.get("/scans/automated/capabilities", async (_req, res) => {
+  await loadApprovedScanHosts();
   res.json({ enabled: liveScansEnabled() && approvedScanHosts().size > 0, tools: LIVE_TOOLS, profiles: ["passive", "baseline", "standard"], isolatedWorker: true, egressIsolated: egressIsolated() });
 });
 
@@ -144,6 +146,7 @@ export type AutomatedConfig = z.infer<typeof scanConfig>;
 
 /** Queues an automated run and starts it in the background. */
 export async function startAutomatedScan(input: { name: string; targetId: string; projectId?: string; config: AutomatedConfig; userId: string }) {
+  await loadApprovedScanHosts();
   const target = await authorizedTarget(input.targetId);
   const starter = await prisma.user.findUniqueOrThrow({ where: { id: input.userId } });
   await assertProjectAccess(starter, target.projectId);
@@ -204,6 +207,7 @@ async function executeAutomatedScan(id: string) {
       const target = await authorizedTarget(row.targetId);
       const credential = config.authenticated ? await prisma.scanCredential.findUnique({ where: { targetId: target.id } }) : null;
       try {
+        await loadApprovedScanHosts();
         assertAutomatedRunAllowed(target, config, !!credential);
       } catch (e) {
         throw new Error(`Stopped: ${(e as Error).message}`);
